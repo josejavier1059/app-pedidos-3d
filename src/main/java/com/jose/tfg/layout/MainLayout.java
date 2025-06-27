@@ -1,0 +1,113 @@
+package com.jose.tfg.layout;
+import com.jose.tfg.view.HomeView;
+import com.jose.tfg.view.PerfilView;
+import com.jose.tfg.view.ChatAdminView;
+import com.vaadin.flow.component.UI;
+import jakarta.annotation.security.PermitAll;
+import com.jose.tfg.security.SecurityUserDetails;
+import com.vaadin.flow.component.applayout.AppLayout;
+import com.vaadin.flow.component.applayout.DrawerToggle;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.router.PageTitle;
+import com.vaadin.flow.router.RouterLink;
+import com.jose.tfg.model.Usuario;
+import org.springframework.security.core.context.SecurityContextHolder;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
+
+
+@PermitAll
+@PageTitle("Panel Principal")
+public class MainLayout extends AppLayout {
+
+    public MainLayout() {construirCabecera();construirMenuLateral();}
+
+    private void construirCabecera() {
+        Span titulo = new Span("TFG Impresión 3D");
+        titulo.getStyle().set("font-size","1.33em").set("font-weight","bold").set("color", "#1f2e45").set("margin-left","0.9em").set("margin", "5px 0 5px 12px");
+
+        Button botonSalir = new Button("Cerrar sesión", event -> {
+            // Este es el del logout
+            UI.getCurrent().getPage().setLocation("/logout");
+        });
+
+        botonSalir.getStyle().set("background-color","#c0392b").set("color", "#fefefe").set("font-size","0.88em");
+
+        HorizontalLayout cabecera =new HorizontalLayout(new DrawerToggle(),titulo, botonSalir);
+
+        cabecera.setWidth("100%");
+
+
+        cabecera.setFlexGrow(1,titulo);
+
+
+        cabecera.setDefaultVerticalComponentAlignment(FlexComponent.Alignment.CENTER);
+
+        cabecera.setPadding(true);
+        addToNavbar(cabecera);
+    }
+
+    private void construirMenuLateral() {
+        VerticalLayout menu= new VerticalLayout();
+
+
+        RouterLink linkInicio =new RouterLink("Inicio",HomeView.class);
+
+        menu.add(linkInicio);
+
+        //muestro un menu o otro segun el roll del usuario
+        Object auth=SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+
+        if (auth instanceof SecurityUserDetails) {
+            SecurityUserDetails detalles= (SecurityUserDetails) auth;
+
+
+
+            Usuario usuario=detalles.getUsuario();
+
+
+            switch (usuario.getRol()) {
+                case ADMINISTRADOR:
+                    RouterLink linkAdminChat =new RouterLink("Ayuda / Chat", ChatAdminView.class);
+                    RouterLink linkAdminPerfil=new RouterLink("Mi perfil", PerfilView.class);
+                    menu.add(linkAdminPerfil,linkAdminChat);
+                    break;
+
+
+
+                case EMPLEADO:
+                    RouterLink linkEmpleadoPerfil =new RouterLink("Mi perfil",PerfilView.class);
+                    menu.add(linkEmpleadoPerfil);
+                    break;
+
+
+
+                case CLIENTE:
+                    RouterLink linkClientePerfil= new RouterLink("Mi perfil",PerfilView.class);
+                    menu.add(linkClientePerfil);
+                    break;
+
+            }
+        } else {
+            //si por algun casual alguien accede sin estar autentificado --> cambia despues a uno menos basico
+            menu.add(new Span("Error, no hay usuario activo"));
+        }
+
+
+
+
+
+        menu.setSpacing(false);
+
+        menu.setPadding(true);
+
+
+        menu.getStyle().set("margin-top", "14px");
+
+
+
+        addToDrawer(menu);
+    }
+}
