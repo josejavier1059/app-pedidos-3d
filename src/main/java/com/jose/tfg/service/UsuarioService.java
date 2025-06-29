@@ -5,7 +5,7 @@ import com.jose.tfg.repository.UsuarioRepository;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
 
-
+import com.jose.tfg.repository.UsuarioRepository;
 
 
 
@@ -42,17 +42,52 @@ public class UsuarioService {
         return Optional.empty();
     }
 
-    //guarda un nuevo usuario aplicando encriptación(aun no probado CUIDADO)
-    public void registrarUsuario(Usuario nuevo) {
-
-        String cifrada =codificador.encode(nuevo.getContraseña());
-
-        nuevo.setContraseña(cifrada);
 
 
+
+
+
+    public boolean registrarCliente(String nombre,String email, String clave,String calle, String numero,String piso,String codigoPostal, String ciudad) {
+
+        if (clave.length() < 6) {
+            throw new IllegalArgumentException("La contraseña debe tener al menos 6 caracteres");
+        }
+
+
+
+        if (baseUsuarios.findByEmail(email.trim()).isPresent()) {
+            return false;
+        }
+
+
+        String pisoFinal =(piso == null || piso.trim().isEmpty()) ? "-" : piso.trim();
+
+
+        String direccion=calle.trim() + "/" + numero.trim() + "/" + pisoFinal + "/" + codigoPostal.trim() + "/" + ciudad.trim();
+
+        Usuario nuevo =new Usuario();
+
+
+
+
+        nuevo.setNombre(nombre.trim());
+
+        nuevo.setEmail(email.trim());
+        nuevo.setContraseña(codificador.encode(clave.trim()));
+        nuevo.setDireccion(direccion);
+
+
+
+        nuevo.setRol(com.jose.tfg.model.Rol.CLIENTE);
 
         baseUsuarios.save(nuevo);
 
-        System.out.println(" Nuevo usuario registrado:   "+ nuevo.getEmail());
+        return true;
     }
+
+
+
+
+
+
 }

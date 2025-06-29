@@ -24,11 +24,31 @@ public class SecurityConfig extends VaadinWebSecurity {
         this.uds =uds;
     }
 
+
+
+
+
+
+
     @Override
     protected void configure(HttpSecurity http) throws Exception {
+
         super.configure(http);
-        setLoginView(http,LoginView.class);
+
+
+
+        setLoginView(http, LoginView.class);
+
+        http.formLogin(form -> form.loginPage("/login").defaultSuccessUrl("/",true));
+
+        http.logout(logout -> logout.logoutUrl("/logout")
+                .logoutSuccessUrl("/login?logout").permitAll());
+
+        http.csrf(csrf -> csrf.ignoringRequestMatchers("/logout"));
     }
+
+
+
 
 
     @Bean

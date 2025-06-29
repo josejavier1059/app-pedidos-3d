@@ -8,6 +8,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
+import jakarta.annotation.security.RolesAllowed;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 
@@ -15,7 +16,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 @Route(value="perfil",layout= MainLayout.class)
 @PageTitle("Mi Perfil")
-@PermitAll
+@RolesAllowed({"ADMINISTRADOR","EMPLEADO", "CLIENTE"})
 public class PerfilView extends VerticalLayout {
 
     public PerfilView() {

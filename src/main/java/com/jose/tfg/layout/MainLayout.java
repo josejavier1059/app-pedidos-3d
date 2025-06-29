@@ -16,6 +16,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
+import com.vaadin.flow.component.html.Anchor;
 
 
 @PermitAll
@@ -28,14 +29,29 @@ public class MainLayout extends AppLayout {
         Span titulo = new Span("TFG Impresión 3D");
         titulo.getStyle().set("font-size","1.33em").set("font-weight","bold").set("color", "#1f2e45").set("margin-left","0.9em").set("margin", "5px 0 5px 12px");
 
-        Button botonSalir = new Button("Cerrar sesión", event -> {
-            // Este es el del logout
-            UI.getCurrent().getPage().setLocation("/logout");
+
+        Button logoutButton = new Button("Cerrar sesion", e -> {
+            UI.getCurrent().getPage().executeJs("""
+                const form= document.createElement('form');
+                form.method ='POST';
+                form.action='/logout';
+                document.body.appendChild(form);
+                form.submit();
+            """);
         });
 
-        botonSalir.getStyle().set("background-color","#c0392b").set("color", "#fefefe").set("font-size","0.88em");
 
-        HorizontalLayout cabecera =new HorizontalLayout(new DrawerToggle(),titulo, botonSalir);
+
+        logoutButton.getStyle().set("background-color","#c0392b").set("color","#fefefe").set("padding","6px 12px").set("border-radius", "5px").set("cursor","pointer");
+
+
+
+
+
+        HorizontalLayout cabecera=new HorizontalLayout(new DrawerToggle(), titulo,logoutButton);
+
+
+
 
         cabecera.setWidth("100%");
 
