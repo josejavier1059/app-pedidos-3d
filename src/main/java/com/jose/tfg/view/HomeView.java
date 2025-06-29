@@ -8,7 +8,7 @@ import jakarta.annotation.security.PermitAll;
 import jakarta.annotation.security.RolesAllowed;
 
 
-@Route(value = "",layout = MainLayout.class)
+@Route(value = "inicio",layout = MainLayout.class)
 @PageTitle("Inicio")
 @RolesAllowed({"ADMINISTRADOR","EMPLEADO", "CLIENTE"})
 public class HomeView extends VerticalLayout {
