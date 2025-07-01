@@ -88,6 +88,18 @@ public class UsuarioService {
 
 
 
+    public void guardar(Usuario usuario) {
+
+        baseUsuarios.save(usuario);
+
+    }
+
+
+    public PasswordEncoder getCodificador() {
+
+        return codificador;
+    }
+
 
 
 }
