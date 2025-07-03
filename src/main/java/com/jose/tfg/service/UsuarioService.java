@@ -102,4 +102,15 @@ public class UsuarioService {
 
 
 
+    public boolean existe(String correo) {
+        return baseUsuarios.existsByEmail(correo);
+    }
+
+
+
+
+    public Optional<Usuario> buscarPorEmail(String email) {
+        return baseUsuarios.findByEmail(email.trim().toLowerCase());
+    }
+
 }

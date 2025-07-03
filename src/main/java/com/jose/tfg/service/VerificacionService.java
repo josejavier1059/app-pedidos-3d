@@ -150,4 +150,55 @@ public class VerificacionService {
 
         return tipoActual.get();
     }
+
+
+
+
+
+
+
+    private final Map<String,String> codigosTemporales =new HashMap<>();
+
+
+    private final Map<String, LocalDateTime> expiracionesTemporales=new HashMap<>();
+
+
+    public void generarTemporal(String clave, TipoVerificacion tipo,String correoDestino) {
+
+        int aleatorio= new Random().nextInt(900_000) +100_000;
+
+
+
+        String codigo =Integer.toString(aleatorio);
+
+
+        String k= clave + "_" + tipo.name();
+
+        codigosTemporales.put(k,codigo);
+        expiracionesTemporales.put(k, LocalDateTime.now().plusMinutes(10));
+
+
+        emailService.enviar(correoDestino, tipo,codigo);
+    }
+
+    public boolean verificarTemporal(String clave,TipoVerificacion tipo,String codigoIngresado) {
+
+        String k = clave + "_" + tipo.name();
+
+        return codigosTemporales.containsKey(k) && expiracionesTemporales.get(k).isAfter(LocalDateTime.now()) && codigosTemporales.get(k).equals(codigoIngresado);
+    }
+
+    public void eliminarCodigoTemporal(String clave,TipoVerificacion tipo) {
+
+
+
+        String k =clave + "_" + tipo.name();
+
+        codigosTemporales.remove(k);
+
+        expiracionesTemporales.remove(k);
+
+    }
+
+
 }

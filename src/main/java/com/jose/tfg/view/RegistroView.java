@@ -4,10 +4,12 @@ import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.jose.tfg.service.UsuarioService;
+import com.jose.tfg.service.VerificacionService;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.server.VaadinSession;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
 import jakarta.annotation.security.PermitAll;
 import com.vaadin.flow.component.notification.Notification;
@@ -19,7 +21,7 @@ import com.vaadin.flow.router.PageTitle;
 @AnonymousAllowed
 public class RegistroView extends VerticalLayout {
 
-    public RegistroView(UsuarioService usuarioService) {
+    public RegistroView(UsuarioService usuarioService, VerificacionService verificacionService) {
 
 
         setSizeFull();
@@ -50,33 +52,45 @@ public class RegistroView extends VerticalLayout {
         Button registrarseBtn =new Button("Registrarse");
 
 
-        registrarseBtn.addClickListener(e -> {
+        registrarseBtn.addClickListener(evento -> {
             if (nombre.isEmpty() || email.isEmpty() || clave.isEmpty() || calle.isEmpty() || numero.isEmpty() || cp.isEmpty() || ciudad.isEmpty()) {
-                Notification.show("Por favor, rellena todos los campos obligatorios.");
+                Notification.show("Por favor, rellena todos los campos obligatorios");
 
                 return;
             }
 
-            try {
-
-                boolean exito = usuarioService.registrarCliente(nombre.getValue(),email.getValue(), clave.getValue(),
-                        calle.getValue(),numero.getValue(), piso.getValue(),cp.getValue(), ciudad.getValue());
-
-                if (exito) {
-                    Notification.show("Registro completado, Puedes iniciar sesión.");
-                    UI.getCurrent().navigate("login");
-
-                } else {
-                    Notification.show("Ya existe una cuenta con ese correo.");
-                }
-
-
-            } catch (IllegalArgumentException ex) {
-                Notification.show(ex.getMessage());
-
-            } catch (Exception ex) {
-                Notification.show("Ha ocurrido un error inesperado.");
+            if (clave.getValue().trim().length() < 6) {
+                Notification.show("La contraseña debe tener al menos 6 caracteres");
+                return;
             }
+
+            String correo = email.getValue().trim();
+
+            if (usuarioService.existe(correo))
+            {
+                Notification.show("Ese correo ya está registrado");
+                return;
+            }
+
+            String pisoFinal=(piso.isEmpty()|| piso.getValue().trim().isBlank()) ? "-" : piso.getValue().trim();
+
+            String direccion =calle.getValue().trim() + "/" + numero.getValue().trim() + "/"+ pisoFinal + "/" + cp.getValue().trim() + "/" + ciudad.getValue().trim();
+
+
+            var sesion = VaadinSession.getCurrent();
+            sesion.setAttribute("nombre", nombre.getValue().trim());
+
+            sesion.setAttribute("email",correo);
+            sesion.setAttribute("clave", clave.getValue().trim());
+
+            sesion.setAttribute("direccion",direccion);
+
+            Notification.show("Te hemos enviado un código al correo. No recargues esta página hasta confirmarlo", 50000, Notification.Position.MIDDLE);
+
+            verificacionService.generarTemporal(correo, com.jose.tfg.model.TipoVerificacion.CORREO,correo);
+
+
+            UI.getCurrent().navigate("confirmar-registro");
 
         });
 

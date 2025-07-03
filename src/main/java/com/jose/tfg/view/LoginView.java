@@ -1,4 +1,5 @@
 package com.jose.tfg.view;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.login.LoginI18n;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.button.Button;
@@ -28,8 +29,14 @@ public class LoginView extends VerticalLayout {
         LoginI18n textoTraducido=crearTextosLogin();
         formularioAcceso.setI18n(textoTraducido);
 
+
+
         formularioAcceso.setAction("login");
 
+        formularioAcceso.addForgotPasswordListener(event -> {
+
+            UI.getCurrent().navigate("recuperar-clave");
+        });
 
         setAlignItems(Alignment.CENTER);
         setSizeFull();
