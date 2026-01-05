@@ -20,6 +20,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.html.Anchor;
+import com.jose.tfg.view.CatalogoPublicoView;
 
 
 @PermitAll
@@ -75,6 +76,10 @@ public class MainLayout extends AppLayout {
         RouterLink linkInicio =new RouterLink("Inicio",HomeView.class);
 
         menu.add(linkInicio);
+
+        RouterLink linkCatalogo =new RouterLink("Catálogo público",CatalogoPublicoView.class);
+        menu.add(linkCatalogo);
+
 
         //muestro un menu o otro segun el roll del usuario
         Object auth=SecurityContextHolder.getContext().getAuthentication().getPrincipal();

@@ -72,6 +72,16 @@ public class MisModelosView extends VerticalLayout {
 
         grid.setItems(modelos);
 
+        grid.addItemClickListener(ev -> {
+            Modelo3d m=ev.getItem();
+
+            if (m !=null && m.getId() !=null) {
+                getUI().ifPresent(ui -> ui.navigate("modelo/"+m.getId()));
+
+            }
+        });
+
+
         grid.setHeight("85vh");
 
 
