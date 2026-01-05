@@ -2,6 +2,9 @@ package com.jose.tfg.layout;
 import com.jose.tfg.view.HomeView;
 import com.jose.tfg.view.PerfilView;
 import com.jose.tfg.view.ChatAdminView;
+import com.jose.tfg.view.SubirModeloView;
+import com.jose.tfg.view.MisModelosView;
+
 import com.vaadin.flow.component.UI;
 import jakarta.annotation.security.PermitAll;
 import com.jose.tfg.security.SecurityUserDetails;
@@ -86,23 +89,32 @@ public class MainLayout extends AppLayout {
 
             switch (usuario.getRol()) {
                 case ADMINISTRADOR:
-                    RouterLink linkAdminChat =new RouterLink("Ayuda / Chat", ChatAdminView.class);
+                    RouterLink linkAdminChat =new RouterLink("Ayuda / Chat",ChatAdminView.class);
                     RouterLink linkAdminPerfil=new RouterLink("Mi perfil", PerfilView.class);
-                    menu.add(linkAdminPerfil,linkAdminChat);
+                    RouterLink linkAdminSubir= new RouterLink("Subir modelo",SubirModeloView.class);
+
+
+                    menu.add(linkAdminPerfil, linkAdminSubir, linkAdminChat);
                     break;
+
+
 
 
 
                 case EMPLEADO:
                     RouterLink linkEmpleadoPerfil =new RouterLink("Mi perfil",PerfilView.class);
-                    menu.add(linkEmpleadoPerfil);
+                    RouterLink linkEmpleadoSubir= new RouterLink("Subir modelo", SubirModeloView.class);
+
+                    menu.add(linkEmpleadoPerfil, linkEmpleadoSubir);
                     break;
 
 
 
                 case CLIENTE:
                     RouterLink linkClientePerfil= new RouterLink("Mi perfil",PerfilView.class);
-                    menu.add(linkClientePerfil);
+                    RouterLink linkClienteSubir= new RouterLink("Subir modelo", SubirModeloView.class);
+                    RouterLink linkMisModelos= new RouterLink("Mis modelos", MisModelosView.class);
+                    menu.add(linkClientePerfil, linkClienteSubir, linkMisModelos);
                     break;
 
             }
