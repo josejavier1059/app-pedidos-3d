@@ -1,9 +1,10 @@
 package com.jose.tfg.model;
 
-
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
-
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Column;
 
 @Entity
 @Table(name= "modelo3d")
@@ -80,6 +81,41 @@ public class Modelo3d {
     @jakarta.persistence.Column(name="preview_ruta")
     private String previewRuta;
 
+
+
+    @Column(name="volumen_cm3")
+    private Float volumenCm3;
+
+
+    @Column(name="altura_max")
+    private Float alturaMax;
+
+
+
+    @Enumerated(EnumType.STRING)
+    @Column(name="nivel_soporte")
+    private NivelSoporte nivelSoporte;
+
+
+
+
+    public Float getVolumenCm3() { return volumenCm3; }
+
+    public void setVolumenCm3(Float volumenCm3) { this.volumenCm3 =volumenCm3; }
+
+
+
+
+    public Float getAlturaMax() { return alturaMax; }
+
+    public void setAlturaMax(Float alturaMax) { this.alturaMax= alturaMax; }
+
+
+
+    public NivelSoporte getNivelSoporte() { return nivelSoporte; }
+
+
+    public void setNivelSoporte(NivelSoporte nivelSoporte) { this.nivelSoporte=nivelSoporte; }
 
 
     public String getPreviewRuta() {return previewRuta;}

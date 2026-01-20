@@ -5,7 +5,11 @@ import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.data.renderer.ComponentRenderer;
 
-
+import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.component.combobox.ComboBox;
+import com.jose.tfg.model.VisibilidadModelo;
+import java.util.ArrayList;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.jose.tfg.layout.MainLayout;
 import com.jose.tfg.model.Modelo3d;
 import com.jose.tfg.model.Usuario;
@@ -41,6 +45,30 @@ public class MisModelosView extends VerticalLayout {
 
         List<Modelo3d> modelos= repo.findByPropietarioId(actual.getId());
 
+
+
+        List<Modelo3d> modelosBase=modelos;
+
+        TextField buscar =new TextField();
+
+        buscar.setPlaceholder("Buscar por nombre o archivo...");
+        buscar.setClearButtonVisible(true);
+
+        buscar.setWidth("320px");
+
+        ComboBox<VisibilidadModelo> filtroVis=new ComboBox<>();
+        filtroVis.setItems(VisibilidadModelo.values());
+
+        filtroVis.setPlaceholder("Visibilidad");
+
+        filtroVis.setWidth("160px");
+
+        HorizontalLayout filtros = new HorizontalLayout(buscar,filtroVis);
+        filtros.setSpacing(true);
+        add(filtros);
+
+
+
         Grid<Modelo3d> grid=new Grid<>(Modelo3d.class,false);
 
         grid.addColumn(new ComponentRenderer<Component, Modelo3d>(m -> {
@@ -67,10 +95,25 @@ public class MisModelosView extends VerticalLayout {
 
         grid.addColumn(Modelo3d::getNombre).setHeader("Nombre").setAutoWidth(true).setFlexGrow(1);
 
-        grid.addColumn(m -> m.getVisibilidad().name()).setHeader("Visibilidad").setAutoWidth(true);
+        grid.addColumn(m -> m.getVisibilidad() != null ? m.getVisibilidad().name() : "-")
+                .setHeader("Visibilidad").setAutoWidth(true);
+
         grid.addColumn(Modelo3d::getNombreArchivoOriginal).setHeader("Archivo").setAutoWidth(true).setFlexGrow(1);
 
-        grid.setItems(modelos);
+
+
+        grid.setItems(modelosBase);
+
+        buscar.addValueChangeListener(e -> {
+            refrescar(grid, modelosBase,buscar.getValue(),filtroVis.getValue());
+        });
+
+
+
+        filtroVis.addValueChangeListener(e -> {
+            refrescar(grid,modelosBase, buscar.getValue(),filtroVis.getValue());
+        });
+
 
         grid.addItemClickListener(ev -> {
             Modelo3d m=ev.getItem();
@@ -103,4 +146,40 @@ public class MisModelosView extends VerticalLayout {
 
         throw new RuntimeException("No hay usuario autenticado");
     }
+
+    private void refrescar(Grid<Modelo3d> grid,List<Modelo3d> base,String texto, VisibilidadModelo vis) {
+
+        List<Modelo3d> out =new ArrayList<>();
+
+
+
+        String t = (texto != null ? texto.trim().toLowerCase() : "");
+
+        for (Modelo3d m : base) {
+
+
+            if (vis != null && m.getVisibilidad() != vis) continue;
+
+            if (!t.isEmpty()) {
+
+                String n =(m.getNombre() != null ? m.getNombre().toLowerCase() : "");
+                String a=(m.getNombreArchivoOriginal() != null ? m.getNombreArchivoOriginal().toLowerCase() : "");
+
+
+                if (!n.contains(t) && !a.contains(t)) continue;
+
+            }
+
+
+            out.add(m);
+        }
+
+
+
+        grid.setItems(out);
+    }
+
+
+
+
 }

@@ -4,6 +4,7 @@ import com.jose.tfg.view.PerfilView;
 import com.jose.tfg.view.ChatAdminView;
 import com.jose.tfg.view.SubirModeloView;
 import com.jose.tfg.view.MisModelosView;
+import com.jose.tfg.view.CarritoView;
 
 import com.vaadin.flow.component.UI;
 import jakarta.annotation.security.PermitAll;
@@ -119,7 +120,9 @@ public class MainLayout extends AppLayout {
                     RouterLink linkClientePerfil= new RouterLink("Mi perfil",PerfilView.class);
                     RouterLink linkClienteSubir= new RouterLink("Subir modelo", SubirModeloView.class);
                     RouterLink linkMisModelos= new RouterLink("Mis modelos", MisModelosView.class);
-                    menu.add(linkClientePerfil, linkClienteSubir, linkMisModelos);
+                    RouterLink linkCarrito = new RouterLink("Carrito",CarritoView.class);
+                    menu.add(linkClientePerfil, linkClienteSubir, linkMisModelos,linkCarrito);
+
                     break;
 
             }
