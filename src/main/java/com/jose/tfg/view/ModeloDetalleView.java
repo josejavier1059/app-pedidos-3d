@@ -62,6 +62,7 @@ public class ModeloDetalleView extends VerticalLayout implements BeforeEnterObse
 
     private final Span costeUnit=new Span("-");
     private final Span costeLinea=new Span("-");
+    private final Span volReal = new Span("-");
 
     private final VerticalLayout acciones =new VerticalLayout();
 
@@ -162,6 +163,13 @@ public class ModeloDetalleView extends VerticalLayout implements BeforeEnterObse
                 new Span("Unitario:"), costeUnit,
                 new Span(" | Línea:"),costeLinea);
 
+        HorizontalLayout filaVol =new HorizontalLayout(
+                new Span("Volumen (real):"),volReal
+        );
+
+        filaVol.getStyle().set("margin-top", "4px");
+        filaVol.getStyle().set("opacity","0.9");
+
         filaCoste.getStyle().set("margin-top", "6px");
 
         filaCoste.getStyle().set("opacity","0.9");
@@ -170,7 +178,8 @@ public class ModeloDetalleView extends VerticalLayout implements BeforeEnterObse
         acciones.setSpacing(true);
         acciones.getStyle().set("margin-top", "10px");
 
-        add(cab, preview,btnVer3d, visor3d,info, fila1, fila2,filaCoste, acciones);
+        add(cab, preview,btnVer3d, visor3d,info, fila1, fila2,filaCoste, filaVol, acciones);
+
     }
 
     @Override
@@ -346,26 +355,35 @@ public class ModeloDetalleView extends VerticalLayout implements BeforeEnterObse
 
         BigDecimal unit;
         BigDecimal lin;
+        BigDecimal volEf;
 
         try {
+
+            volEf = costeService.calcularVolumenEfectivoCm3(vol, jsonActual);
             unit =costeService.calcularUnitario(vol, mat, res,sop, jsonActual);
             lin =costeService.calcularLinea(unit,cant);
+
         } catch (Exception e) {
 
             unit=null;
             lin = null;
-
+            volEf = null;
         }
 
-        if (unit == null || lin == null) {
+
+        if (unit == null || lin == null || volEf == null) {
 
             costeUnit.setText("-");
             costeLinea.setText("-");
+            volReal.setText("-");
             return;
         }
 
+
         costeUnit.setText(nf.format(unit) + " €");
         costeLinea.setText(nf.format(lin) + " €");
+        volReal.setText(nf.format(volEf) + " cm³");
+
     }
 
     private class AnadirClick implements com.vaadin.flow.component.ComponentEventListener<com.vaadin.flow.component.ClickEvent<Button>> {
@@ -399,14 +417,16 @@ public class ModeloDetalleView extends VerticalLayout implements BeforeEnterObse
 
         if (cant < 1) cant= 1;
 
-        Float vol =modeloActual.getVolumenCm3();
+        Float volBase = modeloActual.getVolumenCm3();
 
-        BigDecimal unit= costeService.calcularUnitario(vol,mat,res, sop, jsonActual);
+        BigDecimal volEfBd = costeService.calcularVolumenEfectivoCm3(volBase, jsonActual);
+        Float volEf = (volEfBd != null ? volEfBd.floatValue() : volBase);
+        BigDecimal unit= costeService.calcularUnitario(volBase,mat,res, sop, jsonActual);
         BigDecimal lin=costeService.calcularLinea(unit, cant);
 
         try {
             carritoService.anadirItem(usuarioActual(), modeloActual, mat, cant, sop, res,
-                    vol, jsonActual, unit,lin);
+                    volEf, jsonActual, unit,lin);
 
             Notification.show("Añadido al carrito",2000, Position.BOTTOM_START);
         } catch (Exception e) {

@@ -62,6 +62,47 @@ public class CosteService {
         return unitario.multiply(new BigDecimal(cantidad)).setScale(2, RoundingMode.HALF_UP);
     }
 
+
+
+
+    public BigDecimal calcularVolumenEfectivoCm3(Float volumenBaseCm3,String configJson) {
+
+
+
+        float vol =(volumenBaseCm3 != null ? volumenBaseCm3 : 15.0f);
+
+        float scale=sacarScale(configJson);
+
+        if (scale >0.01f) {
+            vol=(float)(vol * Math.pow(scale, 3));
+        }
+
+
+        float factorOps= 1.0f;
+
+        if (configJson != null) {
+
+            String j=configJson.toLowerCase();
+            if (j.contains("hollow")) factorOps *=0.72f;
+            if (j.contains("cut")) factorOps *=0.88f;
+
+            if (j.contains("punch")) factorOps *= 0.95f;
+
+        }
+
+
+
+
+        vol= vol *factorOps;
+
+        return new BigDecimal(String.valueOf(vol)).setScale(2, RoundingMode.HALF_UP);
+    }
+
+
+
+
+
+
     private float sacarScale(String json) {
 
         if (json == null) return 1.0f;

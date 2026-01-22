@@ -20,6 +20,7 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.RolesAllowed;
 import org.springframework.security.core.context.SecurityContextHolder;
+import com.jose.tfg.service.StlMetricsService;
 
 
 import java.io.InputStream;
@@ -35,15 +36,18 @@ public class SubirModeloView extends VerticalLayout {
     private Modelo3dRepository repoModelos;
     private StorageService storage;
     private PreviewGeneratorService previewGen;
+    private StlMetricsService stlMetrics;
 
     private FileBuffer buffer;
     private String nombreOriginal;
 
-    public SubirModeloView(Modelo3dRepository repoModelos, StorageService storage,PreviewGeneratorService previewGen) {
+    public SubirModeloView(Modelo3dRepository repoModelos, StorageService storage,PreviewGeneratorService previewGen, StlMetricsService stlMetrics) {
+
 
         this.repoModelos= repoModelos;
         this.storage = storage;
         this.previewGen=previewGen;
+        this.stlMetrics=stlMetrics;
 
         setPadding(true);
         setSpacing(true);
@@ -111,6 +115,42 @@ public class SubirModeloView extends VerticalLayout {
 
                     StorageService.ResultadoGuardado guardado = storage.guardarStl(in, nombreOriginal);
 
+
+                    Path stlAbs= storage.resolverRutaRelativa(guardado.getRutaRelativa());
+
+                    Float volCm3 =null;
+
+                    Float sx= null;
+                    Float sy=null;
+                    Float sz =null;
+
+                    try {
+
+                        StlMetricsService.Metrics met= stlMetrics.calcular(stlAbs);
+
+                        sx=(float) met.sizeXmm();
+
+                        sy=(float) met.sizeYmm();
+                        sz=(float) met.sizeZmm();
+
+
+                        volCm3= (float) met.volumeCm3();
+
+                    } catch (Exception exMet) {
+
+
+                        Notification.show("Ojo: no pude calcular medidas/volumen del STL",
+                                2500, Notification.Position.BOTTOM_START);
+                    }
+
+
+
+
+
+
+
+
+
                     Modelo3d modelo = new Modelo3d();
                     modelo.setNombre(nombre.trim());
                     modelo.setArchivoRuta(guardado.getRutaRelativa());
@@ -119,7 +159,10 @@ public class SubirModeloView extends VerticalLayout {
                     modelo.setSha256(guardado.getSha256());
                     modelo.setPropietario(actual);
                     modelo.setVisibilidad(visibilidad.getValue());
-
+                    modelo.setVolumenCm3(volCm3);
+                    modelo.setAlturaMax(sz);
+                    modelo.setAnchoMax(sx);
+                    modelo.setLargoMax(sy);
                     // si la preview falla, no quiero perder el modelo subido
                     intentarGenerarPreview(modelo,guardado.getRutaRelativa());
 

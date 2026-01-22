@@ -91,6 +91,13 @@ public class Modelo3d {
     private Float alturaMax;
 
 
+    @Column(name="ancho_max")
+    private Float anchoMax;
+
+    @Column(name="largo_max")
+    private Float largoMax;
+
+
 
     @Enumerated(EnumType.STRING)
     @Column(name="nivel_soporte")
@@ -103,6 +110,14 @@ public class Modelo3d {
 
     public void setVolumenCm3(Float volumenCm3) { this.volumenCm3 =volumenCm3; }
 
+    public Float getAnchoMax() { return anchoMax; }
+
+    public void setAnchoMax(Float anchoMax) { this.anchoMax= anchoMax; }
+
+
+    public Float getLargoMax() { return largoMax; }
+
+    public void setLargoMax(Float largoMax) { this.largoMax =largoMax; }
 
 
 
