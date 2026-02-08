@@ -44,12 +44,12 @@ import java.util.concurrent.atomic.AtomicReference;
 
 
 
-//el estado real vive en JS y se guarda como json por el usuario o el modelo
 @JsModule("./editor3d.js")
 @Route(value = "editor/:id",layout =MainLayout.class)
 @PageTitle("Editor 3D")
-@RolesAllowed({"CLIENTE", "EMPLEADO","ADMINISTRADOR"})
+@RolesAllowed({"CLIENTE","ADMINISTRADOR"})
 public class EditorModeloView extends VerticalLayout implements BeforeEnterObserver {
+
 
     private final Modelo3dRepository repo;
 

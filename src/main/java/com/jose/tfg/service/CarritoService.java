@@ -61,6 +61,25 @@ public class CarritoService {
         repoItem.delete(it);
     }
 
+    public void vaciarCarrito(Usuario usuario) {
+
+        Carrito c=obtenerOCrear(usuario);
+
+        List<CarritoItem> items =repoItem.findByCarrito_IdOrderByFechaCreacionDesc(c.getId());
+
+        if (items == null || items.isEmpty()) return;
+
+
+        repoItem.deleteAll(items);
+
+
+        c.setFechaMod(LocalDateTime.now());
+        repoCarrito.save(c);
+    }
+
+
+
+
     public void anadirItem(Usuario usuario,Modelo3d modelo, Material material, int cantidad,boolean soportes,
                            ResolucionImpresion resolucion,Float volumenFinal, String configJson,
                            java.math.BigDecimal precioUnit,java.math.BigDecimal precioLinea) {

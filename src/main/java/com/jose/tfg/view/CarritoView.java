@@ -23,6 +23,9 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.math.BigDecimal;
 import java.util.List;
+import com.vaadin.flow.component.UI;
+
+
 
 
 
@@ -36,6 +39,7 @@ public class CarritoView extends VerticalLayout {
 
 
     private Span total =new Span("Total: -");
+    private Button btnCheckout = new Button("Finalizar compra");
 
 
     public CarritoView(CarritoService carritoService) {
@@ -98,8 +102,17 @@ public class CarritoView extends VerticalLayout {
 
         })).setHeader("").setAutoWidth(true).setFlexGrow(0);
 
+        btnCheckout.addClickListener(e -> {
+            UI.getCurrent().navigate("checkout");
+        });
 
-        add(grid, total);
+        HorizontalLayout acciones = new HorizontalLayout(btnCheckout);
+        acciones.setPadding(false);
+        acciones.setSpacing(true);
+
+
+        add(grid, total, acciones);
+
 
         refrescar(grid);
     }
@@ -120,6 +133,8 @@ public class CarritoView extends VerticalLayout {
 
         total.setText("Total: " + suma.setScale(2) + " €");
         total.getStyle().set("font-weight","600");
+        btnCheckout.setEnabled(items != null && !items.isEmpty());
+
     }
 
 

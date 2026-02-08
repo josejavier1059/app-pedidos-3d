@@ -22,6 +22,9 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.html.Anchor;
 import com.jose.tfg.view.CatalogoPublicoView;
+import com.jose.tfg.view.MisPedidosView;
+import com.jose.tfg.view.PedidosColaView;
+import com.jose.tfg.view.MisPedidosAsignadosView;
 
 
 @PermitAll
@@ -94,37 +97,35 @@ public class MainLayout extends AppLayout {
 
 
             switch (usuario.getRol()) {
+
                 case ADMINISTRADOR:
                     RouterLink linkAdminChat =new RouterLink("Ayuda / Chat",ChatAdminView.class);
                     RouterLink linkAdminPerfil=new RouterLink("Mi perfil", PerfilView.class);
                     RouterLink linkAdminSubir= new RouterLink("Subir modelo",SubirModeloView.class);
+                    RouterLink linkPedidosCola = new RouterLink("Pedidos (cola)", PedidosColaView.class);
+                    RouterLink linkMisTrabajos =new RouterLink("Mis pedidos asignados", MisPedidosAsignadosView.class);
 
-
-                    menu.add(linkAdminPerfil, linkAdminSubir, linkAdminChat);
+                    menu.add(linkAdminPerfil, linkAdminSubir, linkPedidosCola, linkMisTrabajos, linkAdminChat);
                     break;
-
-
-
-
 
                 case EMPLEADO:
-                    RouterLink linkEmpleadoPerfil =new RouterLink("Mi perfil",PerfilView.class);
+                    RouterLink linkEmpleadoPerfil =new RouterLink("Mi perfil", PerfilView.class);
                     RouterLink linkEmpleadoSubir= new RouterLink("Subir modelo", SubirModeloView.class);
+                    RouterLink linkPedidosColaEmp = new RouterLink("Pedidos (cola)", PedidosColaView.class);
+                    RouterLink linkMisTrabajosEmp= new RouterLink("Mis pedidos asignados", MisPedidosAsignadosView.class);
 
-                    menu.add(linkEmpleadoPerfil, linkEmpleadoSubir);
+                    menu.add(linkEmpleadoPerfil, linkEmpleadoSubir, linkPedidosColaEmp, linkMisTrabajosEmp);
                     break;
-
-
 
                 case CLIENTE:
-                    RouterLink linkClientePerfil= new RouterLink("Mi perfil",PerfilView.class);
+                    RouterLink linkClientePerfil= new RouterLink("Mi perfil", PerfilView.class);
                     RouterLink linkClienteSubir= new RouterLink("Subir modelo", SubirModeloView.class);
                     RouterLink linkMisModelos= new RouterLink("Mis modelos", MisModelosView.class);
-                    RouterLink linkCarrito = new RouterLink("Carrito",CarritoView.class);
-                    menu.add(linkClientePerfil, linkClienteSubir, linkMisModelos,linkCarrito);
+                    RouterLink linkCarrito = new RouterLink("Carrito", CarritoView.class);
+                    RouterLink linkMisPedidos = new RouterLink("Mis pedidos", MisPedidosView.class);
 
+                    menu.add(linkClientePerfil,linkClienteSubir, linkMisModelos, linkCarrito, linkMisPedidos);
                     break;
-
             }
         } else {
             //si por algun casual alguien accede sin estar autentificado --> cambia despues a uno menos basico

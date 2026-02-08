@@ -31,9 +31,10 @@ import java.util.Locale;
 
 @Route(value="modelo/:id", layout= MainLayout.class)
 @PageTitle("Detalle modelo")
-@RolesAllowed({"CLIENTE","EMPLEADO","ADMINISTRADOR"})
+@RolesAllowed({"CLIENTE","ADMINISTRADOR"})
 @JsModule("./editor3d.js")
 public class ModeloDetalleView extends VerticalLayout implements BeforeEnterObserver {
+
 
     private final Modelo3dRepository repo;
 
