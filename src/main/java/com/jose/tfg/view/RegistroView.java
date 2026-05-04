@@ -50,7 +50,7 @@ public class RegistroView extends VerticalLayout {
         TextField ciudad =new TextField("Ciudad");
 
         Button registrarseBtn =new Button("Registrarse");
-
+        Button volverLoginBtn = new Button("Ya tengo cuenta", e -> UI.getCurrent().navigate("login"));
 
         registrarseBtn.addClickListener(evento -> {
             if (nombre.isEmpty() || email.isEmpty() || clave.isEmpty() || calle.isEmpty() || numero.isEmpty() || cp.isEmpty() || ciudad.isEmpty()) {
@@ -95,6 +95,6 @@ public class RegistroView extends VerticalLayout {
         });
 
 
-        add(titulo, nombre,email,clave, calle, numero, piso, cp,ciudad, registrarseBtn);
+        add(titulo, nombre,email,clave, calle, numero, piso, cp,ciudad, registrarseBtn, volverLoginBtn);
     }
 }

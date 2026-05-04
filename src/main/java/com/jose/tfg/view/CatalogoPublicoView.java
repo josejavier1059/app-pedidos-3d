@@ -239,7 +239,6 @@ public class CatalogoPublicoView extends VerticalLayout {
         card.getStyle().set("border","1px solid rgba(0,0,0,0.10)");
         card.getStyle().set("border-radius","12px");
         card.getStyle().set("padding","10px");
-        card.getStyle().set("cursor","pointer");
         card.getStyle().set("background","#fff");
         card.getStyle().set("box-shadow","0 1px 6px rgba(0,0,0,0.06)");
 
@@ -286,13 +285,17 @@ public class CatalogoPublicoView extends VerticalLayout {
         archivo.getStyle().set("opacity","0.65");
         archivo.getStyle().set("font-size","0.85em");
 
-        card.add(zonaImg, nombre, archivo);
-
-        //por ahora click en la carta para entrar pero quizas sea poco intuitivo para gente que usa poco internet
-        card.getElement().addEventListener("click", e -> {
-            UI ui=UI.getCurrent();
+        Button botonVer = new Button("Ver", e -> {
+            UI ui = UI.getCurrent();
             if (ui != null) ui.navigate("modelo/" + m.getId());
         });
+
+        botonVer.getStyle().set("margin-top","10px");
+
+
+        card.add(zonaImg, nombre, archivo, botonVer);
+
+
 
         card.getElement().addEventListener("mouseover", e -> {
             card.getStyle().set("box-shadow","0 3px 14px rgba(0,0,0,0.12)");

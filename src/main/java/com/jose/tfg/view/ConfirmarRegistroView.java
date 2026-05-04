@@ -45,7 +45,7 @@ public class ConfirmarRegistroView extends VerticalLayout {
 
         var botonFinalizar=new Button("Finalizar Registro");
 
-
+        var botonVolver = new Button("Volver a registro", e -> UI.getCurrent().navigate("registro"));
         botonFinalizar.addClickListener(evt -> {
 
             var sesion= VaadinSession.getCurrent();
@@ -119,6 +119,6 @@ public class ConfirmarRegistroView extends VerticalLayout {
         });
 
 
-        add(campoCodigo,botonFinalizar);
+        add(campoCodigo,botonFinalizar,botonVolver);
     }
 }

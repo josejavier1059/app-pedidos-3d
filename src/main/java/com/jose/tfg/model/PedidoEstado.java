@@ -1,11 +1,12 @@
 package com.jose.tfg.model;
 
 public enum PedidoEstado {
-
     PENDIENTE,
-    EN_PRODUCCION,
-    LISTO_PARA_IMPRIMIR,
+    ASIGNADO,
+    PREPARANDO_ARCHIVOS,
+    IMPRIMIENDO,
     FINALIZADO,
     ENVIADO,
-    CANCELADO
+    CANCELADO,
+    BLOQUEADO
 }

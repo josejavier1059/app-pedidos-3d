@@ -108,32 +108,44 @@
   //de modo que para eso calculamos un bbox aproximado SOLO con vértices que sobreviven a los planos
   //Si luego se quita un plano y el modelo "crece",se hace re-clamp automático para que vuelva a caber
 
+
+  //modificacion para elegir el lado del plano que conservar
+
   function _cutsKey(cuts) {
     if (!Array.isArray(cuts) || cuts.length === 0) {
       return "";}
-    
+
 
     var parts=[];
 
     for (var i =0; i < cuts.length; i++) {
 
       var c=cuts[i] || {};
-      if (c.type === "free") {
+      var inv = !!c.invert ? "1" : "0";
 
+      if (c.type === "free") {
         var n =Array.isArray(c.normal) ? c.normal : [];
-        parts.push("f:" +
+        parts.push(
+          "f:" +
           Number(n[0] || 0).toFixed(4) + "," +
           Number(n[1] || 0).toFixed(4) + "," +
           Number(n[2] || 0).toFixed(4) + "|" +
-          Number(c.constant || 0).toFixed(4)
+          Number(c.constant || 0).toFixed(4) + "|" +
+          inv
         );
-
       } else {
-        parts.push("a:" + String(c.axis || "Z") + "|" + Number(c.valueMm || 0).toFixed(4));
-      }
+        parts.push(
+          "a:" +
+          String(c.axis || "Z") + "|" +
+          Number(c.valueMm || 0).toFixed(4) + "|" +
+          inv
+        );
     }
-    return parts.join(";");
   }
+
+
+  return parts.join(";");
+}
 
 
 
@@ -173,7 +185,7 @@
         var valueMm =Number(c.valueMm || 0);
         p = _makeLocalPlane(THREE, axis, valueMm);
       }
-
+      p= _maybeInvertPlane(p, !!c.invert);
       if (p) out.push(p);
     }
 
@@ -627,6 +639,12 @@
 
   }
 
+  function _maybeInvertPlane(plane,invert) {
+    if (!plane) return plane;
+    if (!invert) return plane;
+    return plane.clone().negate();
+  }
+
 
  // Aplica state.transform al mesh para la pos,la rotacion y la escala
   
@@ -698,7 +716,52 @@
     t.scale= s;
   }
 
+function _updateDebugSizeBox(container,tfg) {
+  if (!container || !tfg || !tfg.THREE || !tfg.mesh) return;
 
+  var THREE=tfg.THREE;
+  var debugEl= container.querySelector(".debug-size-box");
+
+  if (!debugEl) {
+
+    debugEl=document.createElement("div");
+    debugEl.className="debug-size-box";
+    debugEl.style.position="absolute";
+    debugEl.style.right="12px";
+    debugEl.style.top="12px";
+    debugEl.style.padding="8px 10px";
+    debugEl.style.background="rgba(0,0,0,0.70)";
+    debugEl.style.color="#fff";
+    debugEl.style.fontFamily="system-ui,-apple-system,Segoe UI,Roboto,Arial";
+    debugEl.style.fontSize="12px";
+    debugEl.style.borderRadius="10px";
+    debugEl.style.zIndex="30";
+    debugEl.style.pointerEvents="none";
+    container.appendChild(debugEl);
+    
+  }
+
+  try {
+    tfg.mesh.updateMatrixWorld(true);
+
+    var box=new THREE.Box3().setFromObject(tfg.mesh);
+
+    var size= new THREE.Vector3();
+    box.getSize(size);
+
+    var sc= 1.0;
+    try { sc =Number((tfg.state && tfg.state.transform && tfg.state.transform.scale) || tfg.mesh.scale.x || 1.0); } catch (_) { sc=1.0; }
+
+    debugEl.textContent=
+      "X:"+size.x.toFixed(2)+
+      " | Y:"+size.y.toFixed(2)+
+      " | Z:"+size.z.toFixed(2)+
+      " | S:"+Number(sc).toFixed(4);
+  } catch (e) {
+
+    debugEl.textContent="No pude medir el modelo";
+  }
+}
 
 // la ui
 function _createOverlay(container, isEditor) {
@@ -1084,7 +1147,6 @@ function _renderCutsList(tfg) {
 
     list.innerHTML = "";
 
-
     const cuts= Array.isArray(tfg.state.cuts) ? tfg.state.cuts : [];
     if (cuts.length === 0) {
 
@@ -1099,7 +1161,6 @@ function _renderCutsList(tfg) {
 
     for (let i= 0; i < cuts.length; i++) {
 
-
       const c=cuts[i] || {};
       const row=document.createElement("div");
       row.style.display ="flex";
@@ -1111,19 +1172,33 @@ function _renderCutsList(tfg) {
       row.style.borderRadius="10px";
       row.style.background="rgba(255,255,255,0.7)";
 
-
-
-
       const left =document.createElement("div");
       left.style.fontFamily= "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace";
       left.style.fontSize ="12px";
-      if (c && c.type ==="free") {
-        left.textContent ="Libre (plano)";
+
+      const lado = !!c.invert ? "lado B" : "lado A";
+
+      if (c && c.type === "free") {
+        left.textContent = "Libre (plano) | " + lado;
       } else {
-
-        left.textContent=(String(c.axis || "Z") + " = " + String(c.valueMm || 0) + " mm");
-
+        left.textContent=String(c.axis || "Z") + " = " + String(c.valueMm || 0) + " mm | " + lado;
       }
+
+      const right = document.createElement("div");
+      right.style.display= "flex";
+      right.style.alignItems = "center";
+      right.style.gap ="6px";
+
+      const inv = document.createElement("button");
+      inv.textContent ="Invertir";
+      inv.title = "Cambiar lado conservado";
+      inv.style.cursor ="pointer";
+      inv.style.border = "1px solid rgba(0,0,0,0.15)";
+      inv.style.background = "#fff";
+      inv.style.borderRadius = "10px";
+      inv.style.padding= "4px 8px";
+      inv.setAttribute("data-act", "cut_invert");
+      inv.setAttribute("data-cut-idx", String(i));
 
       const del= document.createElement("button");
       del.textContent = "✕";
@@ -1136,11 +1211,13 @@ function _renderCutsList(tfg) {
       del.setAttribute("data-act", "cut_del");
       del.setAttribute("data-cut-idx", String(i));
 
+      right.appendChild(inv);
+      right.appendChild(del);
 
 
 
       row.appendChild(left);
-      row.appendChild(del);
+      row.appendChild(right);
       list.appendChild(row);
     }
   }
@@ -1253,7 +1330,13 @@ function _renderCutsList(tfg) {
         window.tfgEditor3d.clearCuts(container);
       }
 
+      if (act === "cut_invert") {
 
+        const idx = Number(b.getAttribute("data-cut-idx"));
+        window.tfgEditor3d.toggleCutInvert(container, idx);
+        return;
+
+      }
 
 
       if (act === "cut_del") {
@@ -1502,7 +1585,8 @@ function _renderCutsList(tfg) {
       tfg.state.cuts.push({
         type: "free",
         normal: [lp.normal.x, lp.normal.y,lp.normal.z],
-        constant: lp.constant
+        constant: lp.constant,
+        invert: false
       });
 
       _renderCutsList(tfg);
@@ -1728,7 +1812,7 @@ function _renderCutsList(tfg) {
         localPlane= _makeLocalPlane(THREE, axis, valueMm);
 
       }
-
+      localPlane = _maybeInvertPlane(localPlane, !!c.invert);
       const worldPlane =localPlane.clone();
 
       
@@ -1813,6 +1897,11 @@ function _renderCutsList(tfg) {
     
     if (!st.transform) st.transform = _defaultState().transform;
     if (!Array.isArray(st.cuts)) st.cuts = [];
+    for (let i = 0; i < st.cuts.length; i++) {
+      if (typeof st.cuts[i].invert === "undefined") {
+        st.cuts[i].invert = false;
+      }
+    }
 
     tfg.state =st;
 
@@ -1828,7 +1917,7 @@ function _renderCutsList(tfg) {
 
     _renderCutsList(tfg);
 
-
+    _updateDebugSizeBox(container,tfg);
     _emitState(container,tfg, "set_state");
   };
 
@@ -1850,18 +1939,42 @@ function _renderCutsList(tfg) {
     const a =(axis === "X" || axis === "Y" || axis === "Z") ? axis : "Z";
     const v=Number(valueMm || 0);
 
-    tfg.state.cuts.push({ type: "axis", axis: a,valueMm: v });
+    tfg.state.cuts.push({type: "axis",axis: a,valueMm: v,invert: false });
 
     _refreshEffectiveBaseSize(tfg);
 
     _enforceScaleBuildLimit(container,tfg, "cut_add");
 
     _renderCutsList(tfg);
+    _updateDebugSizeBox(container,tfg);
     _emitState(container, tfg,"cut_add");
   };
 
 
+  window.tfgEditor3d.toggleCutInvert = function (container, idx) {
+    if (!container || !container.__tfg) return;
 
+    const tfg = container.__tfg;
+
+    if (tfg.readOnly) return;
+
+    if (!Array.isArray(tfg.state.cuts)) tfg.state.cuts = [];
+
+    const i = Number(idx);
+    if (!isFinite(i) || i < 0 || i >= tfg.state.cuts.length) return;
+
+    const c = tfg.state.cuts[i] || {};
+    c.invert = !c.invert;
+    tfg.state.cuts[i] = c;
+
+    _refreshEffectiveBaseSize(tfg);
+
+    _enforceScaleBuildLimit(container, tfg, "cut_invert");
+
+    _renderCutsList(tfg);
+    _updateDebugSizeBox(container, tfg);
+    _emitState(container, tfg, "cut_invert");
+  };
 
 
 
@@ -1886,6 +1999,7 @@ function _renderCutsList(tfg) {
     _enforceScaleBuildLimit(container,tfg, "cut_del");
 
     _renderCutsList(tfg);
+    _updateDebugSizeBox(container,tfg);
     _emitState(container, tfg,"cut_del");
   };
 
@@ -1908,7 +2022,7 @@ function _renderCutsList(tfg) {
     _enforceScaleBuildLimit(container,tfg, "cut_clear");
 
     _renderCutsList(tfg);
-
+    _updateDebugSizeBox(container,tfg);
     _emitState(container,tfg, "cut_clear");
   };
 
@@ -2340,6 +2454,7 @@ function _renderCutsList(tfg) {
     _enforceScaleBuildLimit(container,tfg, "init_load");
 
     _renderCutsList(tfg);
+    _updateDebugSizeBox(container,tfg);
 
 
 
@@ -2396,6 +2511,7 @@ function _renderCutsList(tfg) {
 
       controls.update();
             _updateOutOfBoundsMaybe(THREE,tfg);
+            _updateDebugSizeBox(container,tfg);
 
 renderer.render(scene,camera);
 

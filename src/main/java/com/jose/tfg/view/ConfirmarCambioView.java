@@ -12,11 +12,11 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.component.textfield.TextField;
 import jakarta.annotation.security.RolesAllowed;
 import org.springframework.security.core.context.SecurityContextHolder;
+import com.jose.tfg.layout.MainLayout;
 
 
 
-
-@Route("confirmar-cambio")
+@Route(value="confirmar-cambio", layout= MainLayout.class)
 @PageTitle("Confirmar cambio")
 @RolesAllowed({"CLIENTE","EMPLEADO","ADMINISTRADOR"})
 public class ConfirmarCambioView extends VerticalLayout {
@@ -101,6 +101,8 @@ public class ConfirmarCambioView extends VerticalLayout {
         }
 
 
-        add(new H2("Confirmar cambio"),campoCodigo, botonConfirmar);
+        var botonVolver = new Button("Volver al perfil", e -> getUI().ifPresent(ui -> ui.navigate("perfil")));
+
+        add(new H2("Confirmar cambio"),campoCodigo, botonConfirmar, botonVolver);
     }
 }

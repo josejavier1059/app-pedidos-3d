@@ -9,7 +9,9 @@ import com.jose.tfg.service.CheckoutService;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
@@ -37,36 +39,34 @@ public class CheckoutView extends VerticalLayout {
 
         setSpacing(true);
 
+        Button volverCarritoArriba = new Button("Volver al carrito", e -> UI.getCurrent().navigate("carrito"));
 
-        add(new H2("Finalizar compra"));
+        add(new H2("Finalizar compra"), volverCarritoArriba);
 
         Usuario u = usuarioActual();
 
-        List<CarritoItem> items =carritoService.listarItems(u);
+        List<CarritoItem> items =carritoService.recalcularItems(u);
 
         if (items ==null || items.isEmpty()) {
 
-            Span s= new Span("Tu carrito esta vacío");
+            Span s = new Span("Tu carrito está vacío");
 
-            s.getStyle().set("opacity","0.8");
+            s.getStyle().set("opacity", "0.8");
 
-
-            Button volver = new Button("Volver al carrito", e -> UI.getCurrent().navigate("carrito"));
-
-            add(s, volver);
-
-
+            add(s);
             return;
         }
 
-        BigDecimal total=BigDecimal.ZERO;
 
+        add(new H4("Resumen del pedido"));
+
+        BigDecimal total=BigDecimal.ZERO;
 
         for (CarritoItem it : items) {
             String nombre = it.getModelo() != null ? it.getModelo().getNombre() : "Modelo";
-            String linea= "- " + nombre + " x" + it.getCantidad();
+            String linea= "- " + nombre + " x" + Math.max(1, it.getCantidad());
 
-            if (it.getPrecioLinea() !=null) {
+            if (it.getPrecioLinea() != null) {
                 linea += "  (" + it.getPrecioLinea().setScale(2) + " €)";
                 total =total.add(it.getPrecioLinea());
             }
@@ -77,50 +77,73 @@ public class CheckoutView extends VerticalLayout {
 
         Span totalTxt = new Span("Total: " + total.setScale(2) + " €");
 
-        totalTxt.getStyle().set("font-weight","700");
+        totalTxt.getStyle().set("font-weight", "700");
 
 
-        totalTxt.getStyle().set("margin-top","10px");
+        totalTxt.getStyle().set("margin-top", "10px");
 
         add(totalTxt);
 
-        String dir =(u.getDireccion() != null && !u.getDireccion().isBlank())
-                ? u.getDireccion()
-                : "(No tienes dirección guardada aún)";
+        add(new H4("Dirección de envío"));
+
+
+        boolean tieneDireccion = u.getDireccion() != null && !u.getDireccion().isBlank();
+
+        if (tieneDireccion) {
+            Span dirTxt = new Span("Dirección: " + u.getDireccion());
+            dirTxt.getStyle().set("opacity","0.85");
+
+            Button cambiarDireccion = new Button("Cambiar dirección", e -> UI.getCurrent().navigate("editar-perfil"));
+            add(dirTxt,cambiarDireccion);
+        } else {
+
+            Span avisoDireccion = new Span("No tienes dirección guardada. Necesitas añadir una antes de pagar.");
+            avisoDireccion.getStyle().set("color", "crimson");
+            avisoDireccion.getStyle().set("font-weight","600");
+
+            Button anadirDireccion = new Button("Añadir dirección", e -> UI.getCurrent().navigate("editar-perfil"));
+            add(avisoDireccion, anadirDireccion);
+        }
+
+
+        add(new H4("Qué ocurrirá ahora"));
+
+        Span paso1 = new Span("1. Al pulsar pagar se abrirá la pasarela segura de Stripe.");
+        Span paso2 = new Span("2. Cuando el pago se confirme, se creará el pedido con el precio actualizado.");
+        Span paso3 = new Span("3. Después podrás seguir su estado desde Mis pedidos.");
+
+        paso1.getStyle().set("opacity","0.85");
+
+        paso2.getStyle().set("opacity", "0.85");
+        paso3.getStyle().set("opacity", "0.85");
+
+        add(paso1,paso2, paso3);
+
+        Button pagar= new Button("PAGAR");
+        pagar.getStyle().set("margin-top", "14px");
+        pagar.setEnabled(tieneDireccion);
 
 
 
-        Span dirTxt = new Span("Dirección: " + dir);
-        dirTxt.getStyle().set("opacity","0.85");
-
-        add(dirTxt);
-
-        Button pagar =new Button("PAGAR");
-
-
-        pagar.getStyle().set("margin-top","14px");
-
-
+        if (!tieneDireccion) {
+            Span bloqueo = new Span("El pago está bloqueado hasta que añadas una dirección.");
+            bloqueo.getStyle().set("color","crimson");
+            add(bloqueo);
+        }
 
         pagar.addClickListener(e -> {
 
             pagar.setEnabled(false);
 
             try {
-
-
-                String urlStripe=checkoutService.iniciarPagoStripe(u);
-
+                String urlStripe = checkoutService.iniciarPagoStripe(u);
                 UI.getCurrent().getPage().setLocation(urlStripe);
 
             } catch (Exception ex) {
 
-                pagar.setEnabled(true);
+                pagar.setEnabled(tieneDireccion);
 
-                Span err= new Span("No se pudo iniciar el pago: " + ex.getMessage());
-
-                err.getStyle().set("color","crimson");
-                add(err);
+                Notification.show("No se pudo iniciar el pago: " + ex.getMessage(), 4000, Notification.Position.MIDDLE);
             }
         });
 
@@ -129,12 +152,11 @@ public class CheckoutView extends VerticalLayout {
 
     private Usuario usuarioActual() {
 
-        Object p=SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        Object p =SecurityContextHolder.getContext().getAuthentication().getPrincipal();
 
         if (p instanceof SecurityUserDetails) {
             return ((SecurityUserDetails) p).getUsuario();
         }
-
 
         throw new RuntimeException("No hay usuario autenticado");
     }

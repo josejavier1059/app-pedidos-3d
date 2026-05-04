@@ -29,7 +29,7 @@ public class LoginView extends VerticalLayout {
         LoginI18n textoTraducido=crearTextosLogin();
         formularioAcceso.setI18n(textoTraducido);
 
-
+        Button crearCuenta = new Button("Crear cuenta", e -> UI.getCurrent().navigate("registro"));
 
         formularioAcceso.setAction("login");
 
@@ -42,7 +42,7 @@ public class LoginView extends VerticalLayout {
         setSizeFull();
         setJustifyContentMode(JustifyContentMode.CENTER);
         add(titulo);
-        add(formularioAcceso);
+        add(formularioAcceso, crearCuenta);
     }
 
     // crea traducciones del formulario

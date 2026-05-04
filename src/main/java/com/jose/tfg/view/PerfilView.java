@@ -32,8 +32,9 @@ public class PerfilView extends VerticalLayout {
         Usuario usuario =userDetails.getUsuario();
 
 
-        var botonEditar = new Button("Editar perfil", e -> getUI().ifPresent(ui -> ui.navigate("editar-perfil")));
 
+        var botonEditar = new Button("Editar perfil", e -> getUI().ifPresent(ui -> ui.navigate("editar-perfil")));
+        var botonInicio = new Button("Volver a inicio", e -> getUI().ifPresent(ui -> ui.navigate("inicio")));
 
 
 
@@ -43,7 +44,7 @@ public class PerfilView extends VerticalLayout {
                 new Paragraph("Email: "+ usuario.getEmail()),
                 new Paragraph("Dirección: "+ usuario.getDireccion()),
                 new Paragraph("Rol:"+ usuario.getRol()),
-                botonEditar
+                botonEditar,botonInicio
         );
     }
 }

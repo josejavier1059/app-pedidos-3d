@@ -24,7 +24,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-
+import com.jose.tfg.model.PedidoAccion;
 
 
 @Route(value = "pedidos", layout =MainLayout.class)
@@ -132,8 +132,14 @@ public class PedidosColaView extends VerticalLayout {
             });
 
 
-
+            boolean puedeAsignar = p.getEmpleadoAsignado() == null
+                    && pedidoService.accionesDisponibles(p.getId(), usuarioActual()).contains(PedidoAccion.ASIGNARME);
             asignar.setVisible(p.getEmpleadoAsignado() == null);
+            asignar.setEnabled(puedeAsignar);
+
+            if (!puedeAsignar && p.getEmpleadoAsignado() == null) {
+                asignar.setText("Pago pendiente");
+            }
 
             HorizontalLayout fila =new HorizontalLayout(ver, asignar);
             fila.setSpacing(true);
