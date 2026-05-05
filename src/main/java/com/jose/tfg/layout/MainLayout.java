@@ -11,7 +11,6 @@ import jakarta.annotation.security.PermitAll;
 import com.jose.tfg.security.SecurityUserDetails;
 import com.vaadin.flow.component.applayout.AppLayout;
 import com.vaadin.flow.component.applayout.DrawerToggle;
-import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.RouterLink;
@@ -20,137 +19,160 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
-import com.vaadin.flow.component.html.Anchor;
 import com.jose.tfg.view.CatalogoPublicoView;
 import com.jose.tfg.view.MisPedidosView;
 import com.jose.tfg.view.PedidosColaView;
 import com.jose.tfg.view.MisPedidosAsignadosView;
-import com.jose.tfg.model.Rol;
 import com.jose.tfg.view.IncidenciasView;
 import com.jose.tfg.view.GestionMaterialesView;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.html.Div;
+
+
 @PermitAll
-@PageTitle("Panel Principal")
+@PageTitle("Isla3dLab")
 public class MainLayout extends AppLayout {
 
-    public MainLayout() {construirCabecera();construirMenuLateral();}
+    public MainLayout() {
+        construirCabecera();
+        construirMenuLateral();
+    }
 
     private void construirCabecera() {
-        Span titulo = new Span("TFG Impresión 3D");
-        titulo.getStyle().set("font-size","1.33em").set("font-weight","bold").set("color", "#1f2e45").set("margin-left","0.9em").set("margin", "5px 0 5px 12px");
+        DrawerToggle botonMenu= new DrawerToggle();
 
+        Span titulo=new Span();
 
-        Button logoutButton = new Button("Cerrar sesion", e -> {
+        titulo.getElement().setProperty("innerHTML", "Isla<span>3d</span>Lab");
+        titulo.addClassName("nombre-app");
+
+        Button botonSalir = new Button("Cerrar sesión", e -> {
             UI.getCurrent().getPage().executeJs("""
                 const form= document.createElement('form');
                 form.method ='POST';
-                form.action='/logout';
+                form.action= '/logout';
                 document.body.appendChild(form);
                 form.submit();
             """);
         });
 
+        botonSalir.addClassName("boton-salir");
 
-
-        logoutButton.getStyle().set("background-color","#c0392b").set("color","#fefefe").set("padding","6px 12px").set("border-radius", "5px").set("cursor","pointer");
-
-
-
-
-
-        HorizontalLayout cabecera=new HorizontalLayout(new DrawerToggle(), titulo,logoutButton);
-
-
-
-
-        cabecera.setWidth("100%");
-
-
-        cabecera.setFlexGrow(1,titulo);
-
-
+        HorizontalLayout cabecera=new HorizontalLayout(botonMenu, titulo, botonSalir);
+        cabecera.addClassName("cabecera-principal");
+        cabecera.setWidthFull();
+        cabecera.setFlexGrow(1, titulo);
         cabecera.setDefaultVerticalComponentAlignment(FlexComponent.Alignment.CENTER);
-
         cabecera.setPadding(true);
+
         addToNavbar(cabecera);
     }
 
+
+
+
     private void construirMenuLateral() {
         VerticalLayout menu= new VerticalLayout();
+        menu.addClassName("menu-lateral");
+        menu.setSpacing(false);
+        menu.setPadding(false);
 
+        menu.add(crearMarcaMenu());
 
-        RouterLink linkInicio =new RouterLink("Inicio",HomeView.class);
+        menu.add(
+                tituloSeccion("General"),
+                new RouterLink("Inicio",HomeView.class),
+                new RouterLink("Catálogo público", CatalogoPublicoView.class)
+        );
 
-        menu.add(linkInicio);
-
-        RouterLink linkCatalogo =new RouterLink("Catálogo público",CatalogoPublicoView.class);
-        menu.add(linkCatalogo);
-
-
-        //muestro un menu o otro segun el roll del usuario
         Object auth=SecurityContextHolder.getContext().getAuthentication().getPrincipal();
 
         if (auth instanceof SecurityUserDetails) {
             SecurityUserDetails detalles= (SecurityUserDetails) auth;
-
-
-
             Usuario usuario=detalles.getUsuario();
-
 
             switch (usuario.getRol()) {
 
                 case ADMINISTRADOR:
-                    RouterLink linkEstadisticas = new RouterLink("Estadísticas", AdminEstadisticasView.class);
-                    RouterLink linkIncidenciasAdmin = new RouterLink("Incidencias", IncidenciasView.class);
-                    RouterLink linkMaterialesAdmin = new RouterLink("Materiales", GestionMaterialesView.class);
-                    RouterLink linkAdminChat =new RouterLink("Ayuda / Chat",ChatAdminView.class);
-                    RouterLink linkAdminPerfil=new RouterLink("Mi perfil", PerfilView.class);
-                    RouterLink linkAdminSubir= new RouterLink("Subir modelo",SubirModeloView.class);
-                    RouterLink linkPedidosCola = new RouterLink("Pedidos (cola)", PedidosColaView.class);
-                    RouterLink linkMisTrabajos =new RouterLink("Mis pedidos asignados", MisPedidosAsignadosView.class);
-
-                    menu.add(linkEstadisticas, linkIncidenciasAdmin, linkMaterialesAdmin, linkAdminPerfil, linkAdminSubir, linkPedidosCola, linkMisTrabajos, linkAdminChat);
+                    menu.add(
+                            tituloSeccion("Administración"),
+                            new RouterLink("Estadísticas",AdminEstadisticasView.class),
+                            new RouterLink("Pedidos en cola", PedidosColaView.class),
+                            new RouterLink("Mis trabajos", MisPedidosAsignadosView.class),
+                            new RouterLink("Incidencias", IncidenciasView.class),
+                            new RouterLink("Materiales", GestionMaterialesView.class),
+                            new RouterLink("Ayuda / Chat", ChatAdminView.class),
+                            new RouterLink("Mi perfil", PerfilView.class),
+                            new RouterLink("Subir modelo",SubirModeloView.class)
+                    );
                     break;
 
                 case EMPLEADO:
-                    RouterLink linkEmpleadoPerfil =new RouterLink("Mi perfil", PerfilView.class);
-                    RouterLink linkEmpleadoSubir= new RouterLink("Subir modelo", SubirModeloView.class);
-                    RouterLink linkPedidosColaEmp = new RouterLink("Pedidos (cola)", PedidosColaView.class);
-                    RouterLink linkMisTrabajosEmp= new RouterLink("Mis pedidos asignados", MisPedidosAsignadosView.class);
-                    RouterLink linkIncidenciasEmp = new RouterLink("Incidencias", IncidenciasView.class);
-                    RouterLink linkMaterialesEmp = new RouterLink("Materiales", GestionMaterialesView.class);
-                    menu.add(linkIncidenciasEmp, linkMaterialesEmp, linkEmpleadoPerfil, linkEmpleadoSubir, linkPedidosColaEmp, linkMisTrabajosEmp);
+                    menu.add(
+                            tituloSeccion("Trabajo"),
+                            new RouterLink("Pedidos en cola",PedidosColaView.class),
+                            new RouterLink("Mis trabajos", MisPedidosAsignadosView.class),
+                            new RouterLink("Incidencias",IncidenciasView.class),
+                            new RouterLink("Materiales", GestionMaterialesView.class),
+                            new RouterLink("Mi perfil", PerfilView.class),
+                            new RouterLink("Subir modelo", SubirModeloView.class)
+                    );
                     break;
 
                 case CLIENTE:
-                    RouterLink linkClientePerfil= new RouterLink("Mi perfil", PerfilView.class);
-                    RouterLink linkClienteSubir= new RouterLink("Subir modelo", SubirModeloView.class);
-                    RouterLink linkMisModelos= new RouterLink("Mis modelos", MisModelosView.class);
-                    RouterLink linkCarrito = new RouterLink("Carrito", CarritoView.class);
-                    RouterLink linkMisPedidos = new RouterLink("Mis pedidos", MisPedidosView.class);
-                    RouterLink linkAyudaCliente = new RouterLink("Ayuda", ChatAdminView.class);
-                    RouterLink linkMisIncidencias = new RouterLink("Mis incidencias", IncidenciasView.class);
-                    menu.add(linkMisIncidencias,linkClientePerfil,linkClienteSubir, linkMisModelos, linkCarrito, linkMisPedidos, linkAyudaCliente);
+                    menu.add(
+                            tituloSeccion("Cliente"),
+                            new RouterLink("Mi perfil", PerfilView.class),
+                            new RouterLink("Subir modelo",SubirModeloView.class),
+                            new RouterLink("Mis modelos", MisModelosView.class),
+                            new RouterLink("Carrito", CarritoView.class),
+                            new RouterLink("Mis pedidos", MisPedidosView.class),
+                            new RouterLink("Mis incidencias", IncidenciasView.class),
+                            new RouterLink("Ayuda", ChatAdminView.class)
+                    );
                     break;
             }
+
         } else {
-            //si por algun casual alguien accede sin estar autentificado --> cambia despues a uno menos basico
-            menu.add(new Span("Error, no hay usuario activo"));
+            menu.add(new Span("No hay usuario activo"));
         }
 
-
-
-
-
-        menu.setSpacing(false);
-
-        menu.setPadding(true);
-
-
-        menu.getStyle().set("margin-top", "14px");
-
-
-
         addToDrawer(menu);
+    }
+
+    private Div crearMarcaMenu() {
+
+        Div caja =new Div();
+        caja.addClassName("marca-menu");
+
+        Div logo = new Div();
+        logo.setText("3D");
+        logo.addClassName("logo-menu");
+
+
+
+        Div textos=new Div();
+
+        Div titulo = new Div();
+        titulo.setText("Isla3dLab");
+        titulo.addClassName("titulo-menu");
+
+        Div subtitulo= new Div();
+        subtitulo.setText("Impresión 3D online");
+        subtitulo.addClassName("subtitulo-menu");
+
+        textos.add(titulo,subtitulo);
+        caja.add(logo, textos);
+
+        return caja;
+
+    }
+
+
+
+    private Span tituloSeccion(String texto) {
+        Span titulo= new Span(texto);
+        titulo.addClassName("titulo-seccion-menu");
+        return titulo;
     }
 }
