@@ -1,10 +1,8 @@
 package com.jose.tfg.view;
 
-import com.vaadin.flow.component.Component;
+
 import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.data.renderer.ComponentRenderer;
-
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.jose.tfg.model.VisibilidadModelo;
@@ -15,171 +13,354 @@ import com.jose.tfg.model.Modelo3d;
 import com.jose.tfg.model.Usuario;
 import com.jose.tfg.repository.Modelo3dRepository;
 import com.jose.tfg.security.SecurityUserDetails;
-import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.RolesAllowed;
 import org.springframework.security.core.context.SecurityContextHolder;
-
-
-
 import java.util.List;
+import com.jose.tfg.view.componentes.BloquesVista;
+import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
+
+import java.util.Comparator;
+
 
 @Route(value="mis-modelos", layout= MainLayout.class)
 @PageTitle("Mis modelos")
-//lo mismo de antes, empleado y admin deberian de ver esto?
 @RolesAllowed({"CLIENTE","EMPLEADO","ADMINISTRADOR"})
 public class MisModelosView extends VerticalLayout {
 
+    private final Modelo3dRepository repo;
+
+    private List<Modelo3d> modelosBase = new ArrayList<>();
+
+    private TextField buscar =new TextField();
+    private ComboBox<VisibilidadModelo> filtroVisibilidad = new ComboBox<>();
+    private ComboBox<String> filtroOrden = new ComboBox<>();
+
+    private Span textoResultados = new Span("");
+    private Div gridModelos = new Div();
+
     public MisModelosView(Modelo3dRepository repo) {
+        this.repo = repo;
 
-        setPadding(true);
-        setSpacing(true);
+        addClassName("isla-pagina");
+        setPadding(false);
+        setSpacing(false);
+        setWidthFull();
 
-        add(new H2("Mis modelos"));
-
+        add(
+                BloquesVista.titulo("Mis modelos"),
+                BloquesVista.subtitulo("Consulta los modelos STL que has subido a Isla3dLab.")
+        );
 
         Usuario actual = usuarioActual();
 
-        List<Modelo3d> modelos= repo.findByPropietarioId(actual.getId());
+        modelosBase = repo.findByPropietarioId(actual.getId());
 
+        construirFiltros();
+        construirGrid();
 
+        refrescar();
+    }
 
-        List<Modelo3d> modelosBase=modelos;
-
-        TextField buscar =new TextField();
+    private void construirFiltros() {
 
         buscar.setPlaceholder("Buscar por nombre o archivo...");
         buscar.setClearButtonVisible(true);
-
         buscar.setWidth("320px");
 
-        ComboBox<VisibilidadModelo> filtroVis=new ComboBox<>();
-        filtroVis.setItems(VisibilidadModelo.values());
+        filtroVisibilidad.setItems(VisibilidadModelo.values());
+        filtroVisibilidad.setPlaceholder("Visibilidad");
+        filtroVisibilidad.setClearButtonVisible(true);
+        filtroVisibilidad.setWidth("170px");
 
-        filtroVis.setPlaceholder("Visibilidad");
+        filtroOrden.setItems("Más nuevos", "Más antiguos", "A-Z", "Z-A");
+        filtroOrden.setValue("Más nuevos");
+        filtroOrden.setWidth("160px");
 
-        filtroVis.setWidth("160px");
+        Button limpiar = BloquesVista.botonSecundario("Limpiar");
+        limpiar.addClickListener(e -> {
+            buscar.clear();
+            filtroVisibilidad.clear();
+            filtroOrden.setValue("Más nuevos");
+            refrescar();
+        });
 
-        HorizontalLayout filtros = new HorizontalLayout(buscar,filtroVis);
-        filtros.setSpacing(true);
-        add(filtros);
+        buscar.addValueChangeListener(e -> refrescar());
+        filtroVisibilidad.addValueChangeListener(e -> refrescar());
+        filtroOrden.addValueChangeListener(e -> refrescar());
 
+        HorizontalLayout barra = new HorizontalLayout(
+                buscar,
+                filtroVisibilidad,
+                filtroOrden,
+                limpiar
+        );
 
+        barra.addClassName("barra-modelos-usuario");
+        barra.setWidthFull();
+        barra.setSpacing(true);
+        barra.setDefaultVerticalComponentAlignment(FlexComponent.Alignment.CENTER);
+        barra.getStyle().set("flex-wrap", "wrap");
 
-        Grid<Modelo3d> grid=new Grid<>(Modelo3d.class,false);
+        textoResultados.addClassName("texto-modelos-usuario");
 
-        grid.addColumn(new ComponentRenderer<Component, Modelo3d>(m -> {
+        add(barra, textoResultados);
+    }
 
-            if (m.getPreviewRuta() == null || m.getPreviewRuta().trim().isEmpty()) {
-                Span s=new Span("sin mini");
-                s.getStyle().set("opacity","0.6");
-                return s;
+    private void construirGrid() {
+        gridModelos.addClassName("grid-modelos-usuario");
+        add(gridModelos);
+    }
+
+    private void refrescar() {
+
+        gridModelos.removeAll();
+
+        String texto = "";
+
+        if (buscar.getValue() != null) {
+            texto = buscar.getValue().trim().toLowerCase();
+        }
+
+        VisibilidadModelo visibilidad = filtroVisibilidad.getValue();
+
+        List<Modelo3d> filtrados = new ArrayList<>();
+
+        for (Modelo3d m : modelosBase) {
+
+            if (m == null) {
+                continue;
             }
 
-            Image img=new Image("/files/preview/" + m.getId(), "preview");
-            img.setWidth("70px");
-            img.setHeight("70px");
-            img.getStyle().set("object-fit", "cover");
-            img.getStyle().set("border-radius","8px");
-
-            return img;
-
-
-        })).setHeader("Mini").setAutoWidth(true).setFlexGrow(0);
-
-        //grid.addColumn(Modelo3d::getId).setHeader("ID").setAutoWidth(true); realmente el id es irrelevante para
-        //el usuario, pero para el admin/empleado?
-
-        grid.addColumn(Modelo3d::getNombre).setHeader("Nombre").setAutoWidth(true).setFlexGrow(1);
-
-        grid.addColumn(m -> m.getVisibilidad() != null ? m.getVisibilidad().name() : "-")
-                .setHeader("Visibilidad").setAutoWidth(true);
-
-        grid.addColumn(Modelo3d::getNombreArchivoOriginal).setHeader("Archivo").setAutoWidth(true).setFlexGrow(1);
-
-
-
-        grid.setItems(modelosBase);
-
-        buscar.addValueChangeListener(e -> {
-            refrescar(grid, modelosBase,buscar.getValue(),filtroVis.getValue());
-        });
-
-
-
-        filtroVis.addValueChangeListener(e -> {
-            refrescar(grid,modelosBase, buscar.getValue(),filtroVis.getValue());
-        });
-
-
-        grid.addItemClickListener(ev -> {
-            Modelo3d m=ev.getItem();
-
-            if (m !=null && m.getId() !=null) {
-                getUI().ifPresent(ui -> ui.navigate("modelo/"+m.getId()));
-
+            if (visibilidad != null && m.getVisibilidad() != visibilidad) {
+                continue;
             }
+
+            if (!texto.isEmpty()) {
+
+                String nombre = "";
+
+                if (m.getNombre() != null) {
+                    nombre = m.getNombre().toLowerCase();
+                }
+
+                String archivo = "";
+
+                if (m.getNombreArchivoOriginal() != null) {
+                    archivo = m.getNombreArchivoOriginal().toLowerCase();
+                }
+
+                if (!nombre.contains(texto) && !archivo.contains(texto)) {
+                    continue;
+                }
+            }
+
+            filtrados.add(m);
+        }
+
+        ordenar(filtrados);
+
+        textoResultados.setText(filtrados.size() + " modelo(s) encontrado(s)");
+
+        if (filtrados.isEmpty()) {
+            gridModelos.add(crearVacio());
+            return;
+        }
+
+        for (Modelo3d m : filtrados) {
+            gridModelos.add(crearCard(m));
+        }
+    }
+
+    private void ordenar(List<Modelo3d> lista) {
+
+        String orden = filtroOrden.getValue();
+
+        if (orden == null) {
+            orden = "Más nuevos";
+        }
+
+        if (orden.equals("Más nuevos")) {
+            lista.sort((a,b) -> {
+                if (a.getFechaSubida() == null || b.getFechaSubida() == null) {
+                    return 0;
+                }
+
+                return b.getFechaSubida().compareTo(a.getFechaSubida());
+            });
+
+            return;
+        }
+
+        if (orden.equals("Más antiguos")) {
+            lista.sort((a,b) -> {
+                if (a.getFechaSubida() == null || b.getFechaSubida() == null) {
+                    return 0;
+                }
+
+                return a.getFechaSubida().compareTo(b.getFechaSubida());
+            });
+
+            return;
+        }
+
+        if (orden.equals("A-Z")) {
+            lista.sort(Comparator.comparing(m -> {
+                if (m.getNombre() == null) {
+                    return "";
+                }
+
+                return m.getNombre().toLowerCase();
+            }));
+
+            return;
+        }
+
+        if (orden.equals("Z-A")) {
+            lista.sort((a,b) -> {
+                String na = "";
+
+                if (a.getNombre() != null) {
+                    na = a.getNombre().toLowerCase();
+                }
+
+                String nb = "";
+
+                if (b.getNombre() != null) {
+                    nb = b.getNombre().toLowerCase();
+                }
+
+                return nb.compareTo(na);
+            });
+        }
+    }
+
+    private Div crearCard(Modelo3d m) {
+
+        Div card = new Div();
+        card.addClassName("card-modelo-usuario");
+
+        Div zonaPreview = new Div();
+        zonaPreview.addClassName("preview-modelo-usuario");
+
+        if (m.getPreviewRuta() != null && !m.getPreviewRuta().trim().isEmpty()) {
+            Image img = new Image("/files/preview/" + m.getId(), "preview");
+            zonaPreview.add(img);
+        } else {
+            Span sinPreview = new Span("Sin miniatura");
+            sinPreview.addClassName("sin-preview-modelo");
+            zonaPreview.add(sinPreview);
+        }
+
+        Span nombre = new Span(nombreModelo(m));
+        nombre.addClassName("nombre-modelo-usuario");
+
+        Span archivo = new Span(nombreArchivo(m));
+        archivo.addClassName("archivo-modelo-usuario");
+
+        Div datos = new Div();
+        datos.addClassName("datos-modelo-usuario");
+
+        datos.add(etiquetaVisibilidad(m.getVisibilidad()));
+
+        if (m.isEsPredisenado()) {
+            datos.add(etiquetaDato("Prediseñado"));
+        } else {
+            datos.add(etiquetaDato("Subido por mí"));
+        }
+
+        if (m.getVolumenCm3() != null) {
+            datos.add(etiquetaDato(formatearNumero(m.getVolumenCm3()) + " cm³"));
+        }
+
+        if (m.getAlturaMax() != null) {
+            datos.add(etiquetaDato("Alt. " + formatearNumero(m.getAlturaMax()) + " mm"));
+        }
+
+        Button ver = BloquesVista.botonPrincipal("Ver modelo");
+
+        ver.addClickListener(e -> {
+            UI.getCurrent().navigate("modelo/" + m.getId());
         });
 
+        ver.getStyle().set("width", "100%");
 
-        grid.setHeight("85vh");
+        card.add(zonaPreview, nombre, archivo, datos, ver);
 
+        return card;
+    }
 
-        add(grid);
+    private Span etiquetaVisibilidad(VisibilidadModelo visibilidad) {
 
+        Span span;
 
+        if (visibilidad == VisibilidadModelo.PUBLICO) {
+            span = etiquetaDato("Público");
+            span.addClassName("dato-modelo-publico");
+            return span;
+        }
+
+        span = etiquetaDato("Privado");
+        span.addClassName("dato-modelo-privado");
+
+        return span;
+    }
+
+    private Span etiquetaDato(String texto) {
+        Span span = new Span(texto);
+        span.addClassName("dato-modelo-usuario");
+        return span;
+    }
+
+    private Div crearVacio() {
+        Div caja = new Div();
+        caja.addClassName("modelos-vacio");
+
+        caja.add(new Span("No hay modelos que coincidan con los filtros actuales."));
+
+        return caja;
     }
 
     private Usuario usuarioActual() {
 
-
-        Object p= SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-
+        Object p = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
 
         if (p instanceof SecurityUserDetails) {
             return ((SecurityUserDetails) p).getUsuario();
         }
 
-
         throw new RuntimeException("No hay usuario autenticado");
     }
 
-    private void refrescar(Grid<Modelo3d> grid,List<Modelo3d> base,String texto, VisibilidadModelo vis) {
+    private String nombreModelo(Modelo3d m) {
 
-        List<Modelo3d> out =new ArrayList<>();
-
-
-
-        String t = (texto != null ? texto.trim().toLowerCase() : "");
-
-        for (Modelo3d m : base) {
-
-
-            if (vis != null && m.getVisibilidad() != vis) continue;
-
-            if (!t.isEmpty()) {
-
-                String n =(m.getNombre() != null ? m.getNombre().toLowerCase() : "");
-                String a=(m.getNombreArchivoOriginal() != null ? m.getNombreArchivoOriginal().toLowerCase() : "");
-
-
-                if (!n.contains(t) && !a.contains(t)) continue;
-
-            }
-
-
-            out.add(m);
+        if (m.getNombre() != null && !m.getNombre().trim().isEmpty()) {
+            return m.getNombre();
         }
 
-
-
-        grid.setItems(out);
+        return "Modelo #" + m.getId();
     }
 
+    private String nombreArchivo(Modelo3d m) {
 
+        if (m.getNombreArchivoOriginal() != null && !m.getNombreArchivoOriginal().trim().isEmpty()) {
+            return m.getNombreArchivoOriginal();
+        }
 
+        return "Archivo STL";
+    }
 
+    private String formatearNumero(Float valor) {
+
+        if (valor == null) {
+            return "-";
+        }
+
+        return String.format(java.util.Locale.US, "%.1f", valor);
+    }
 }

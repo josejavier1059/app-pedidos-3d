@@ -9,10 +9,8 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.orderedlayout.FlexComponent.Alignment;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
@@ -27,6 +25,9 @@ import java.util.List;
 import com.jose.tfg.service.StorageService;
 import java.nio.file.Files;
 import java.nio.file.Path;
+
+
+import com.jose.tfg.view.componentes.BloquesVista;
 
 
 @Route(value="catalogo", layout= MainLayout.class)
@@ -55,12 +56,16 @@ public class CatalogoPublicoView extends VerticalLayout {
     public CatalogoPublicoView(Modelo3dRepository repo, StorageService storage) {
         this.repo =repo;
         this.storage = storage;
-        setPadding(true);
-        setSpacing(true);
-        add(new H2("Catálogo público"));
+        addClassName("isla-pagina");
+        setPadding(false);
+        setSpacing(false);
+        setWidthFull();
+        add(
+                BloquesVista.titulo("Catálogo público"),
+                BloquesVista.subtitulo("Explora modelos disponibles y entra en el detalle para configurar la impresión.")
+        );
         construirFiltros();
         construirContenedor();
-        // Cargo la base una vez------no recarga en vivo----quizas en futuras versiones
         modelosBase = repo.findByVisibilidad(VisibilidadModelo.PUBLICO);
         refrescar();
     }
@@ -79,15 +84,16 @@ public class CatalogoPublicoView extends VerticalLayout {
 
         comboTipo.setItems("Todos", "Prediseñados","Subidos por usuarios");
         comboTipo.setValue("Todos");
-        comboTipo.setWidth("200px");
+        comboTipo.setWidth("210px");
 
 
-        comboOrden.setItems("Más nuevos","Más antiguos","A-Z", "Z-A");
+        comboOrden.setItems("Más nuevos","Más antiguos", "A-Z", "Z-A");
         comboOrden.setValue("Más nuevos");
-        comboOrden.setWidth("150px");
+        comboOrden.setWidth("160px");
 
 
-        Button botonLimpiar = new Button("Limpiar",e -> {
+        Button botonLimpiar = BloquesVista.botonSecundario("Limpiar");
+        botonLimpiar.addClickListener(e -> {
             campoBuscar.clear();
             soloConMiniatura.setValue(false);
             comboTipo.setValue("Todos");
@@ -97,7 +103,6 @@ public class CatalogoPublicoView extends VerticalLayout {
 
 
 
-        //de momento refresco al momento,si el catalogo se me hace muy grande deberia de meter boton buscar
         campoBuscar.addValueChangeListener(e -> refrescar());
         soloConMiniatura.addValueChangeListener(e -> refrescar());
         comboTipo.addValueChangeListener(e -> refrescar());
@@ -105,29 +110,23 @@ public class CatalogoPublicoView extends VerticalLayout {
 
 
         HorizontalLayout filtros=new HorizontalLayout(campoBuscar,comboTipo, soloConMiniatura,comboOrden, botonLimpiar);
-        filtros.setDefaultVerticalComponentAlignment(Alignment.CENTER);
+        filtros.addClassName("filtros-catalogo");
+        filtros.setWidthFull();
         filtros.setSpacing(true);
-        textoResultados.getStyle().set("opacity","0.7");
-        textoResultados.getStyle().set("margin-top","4px");
+        filtros.setDefaultVerticalComponentAlignment(Alignment.CENTER);
+        filtros.getStyle().set("flex-wrap", "wrap");
+        textoResultados.addClassName("texto-resultados");
 
 
 
         add(filtros,textoResultados);
     }
 
+
+
     private void construirContenedor() {
-
-        gridModelos.getStyle().set("display","grid");
-
-        gridModelos.getStyle().set("grid-template-columns","repeat(auto-fill,minmax(180px,1fr))");
-        gridModelos.getStyle().set("gap","14px");
-        gridModelos.getStyle().set("margin-top","12px");
-
-        gridModelos.setWidthFull();
-
-
+        gridModelos.addClassName("grid-catalogo");
         add(gridModelos);
-        setSizeFull();
     }
 
     private void refrescar() {
@@ -136,72 +135,79 @@ public class CatalogoPublicoView extends VerticalLayout {
 
         gridModelos.removeAll();
 
-        String q =(campoBuscar.getValue() != null ? campoBuscar.getValue().trim().toLowerCase() : "");
-        boolean pedirSoloMini =soloConMiniatura.getValue() != null && soloConMiniatura.getValue();
-        String tipo= comboTipo.getValue();
-        String orden=comboOrden.getValue();
+        String q ="";
+        if (campoBuscar.getValue() != null) {
+            q = campoBuscar.getValue().trim().toLowerCase();
+        }
 
-        List<Modelo3d> filtrados=new ArrayList<>();
+        boolean pedirSoloMini = soloConMiniatura.getValue() != null && soloConMiniatura.getValue();
+        String tipo = comboTipo.getValue();
+        String orden = comboOrden.getValue();
 
+        List<Modelo3d> filtrados = new ArrayList<>();
 
         for (Modelo3d m : modelosBase){
 
             if (m ==null) continue;
 
-            boolean tieneMiniReal = false;
+            boolean tieneMini = tienePreview(m);
 
-            if (m.getPreviewRuta() != null && !m.getPreviewRuta().trim().isEmpty()) {
-                try {
-                    Path png= storage.resolverRutaRelativa(m.getPreviewRuta());
-                    tieneMiniReal=Files.exists(png);
-                } catch (Exception ignored) {
-                    tieneMiniReal =false;
+            if (pedirSoloMini && !tieneMini) continue;
+
+            if (tipo != null && !tipo.equals("Todos")) {
+                if (tipo.equals("Prediseñados") && !m.isEsPredisenado()) {
+                    continue;
+                }
+
+                if (tipo.equals("Subidos por usuarios") && m.isEsPredisenado()) {
+                    continue;
                 }
             }
 
-            if (pedirSoloMini && !tieneMiniReal) continue;
+            if (!q.isEmpty()) {
+                String nombre = "";
+                String archivo = "";
 
+                if (m.getNombre() != null) {
+                    nombre = m.getNombre().toLowerCase();
+                }
 
+                if (m.getNombreArchivoOriginal() != null) {
+                    archivo = m.getNombreArchivoOriginal().toLowerCase();
+                }
 
-            if (tipo != null && !tipo.equals("Todos")) {
-                if (tipo.equals("Prediseñados") && !m.isEsPredisenado()) continue;
-                if (tipo.equals("Subidos por usuarios") && m.isEsPredisenado()) continue;
+                if (!nombre.contains(q) && !archivo.contains(q)){
+                    continue;
+                }
             }
-
-
-            if (q != null && !q.isEmpty()) {
-                String nombre = (m.getNombre() != null ? m.getNombre().toLowerCase() : "");
-                String arch = (m.getNombreArchivoOriginal() != null ? m.getNombreArchivoOriginal().toLowerCase() : "");
-                if (!nombre.contains(q) && !arch.contains(q)) continue;
-            }
-
 
             filtrados.add(m);
         }
 
-
         ordenar(filtrados,orden);
 
+        textoResultados.setText(filtrados.size() + " resultado(s)");
 
-        textoResultados.setText(filtrados.size() +" resultado(s)");
-
+        if (filtrados.isEmpty()) {
+            gridModelos.add(crearVacio());
+            return;
+        }
 
         for (Modelo3d m : filtrados) {
             gridModelos.add(crearCard(m));
         }
-
     }
 
-    private void ordenar(List<Modelo3d> lista,String orden) {
+    private void ordenar(List<Modelo3d> lista, String orden) {
 
         if (orden == null) orden ="Más nuevos";
-
 
         if (orden.equals("Más nuevos")) {
             lista.sort((a,b) -> {
                 if (a.getFechaSubida() == null || b.getFechaSubida() == null){
                     return 0;
                 }
+
                 return b.getFechaSubida().compareTo(a.getFechaSubida());
             });
 
@@ -216,6 +222,7 @@ public class CatalogoPublicoView extends VerticalLayout {
 
                 return a.getFechaSubida().compareTo(b.getFechaSubida());
             });
+
             return;
         }
 
@@ -235,77 +242,117 @@ public class CatalogoPublicoView extends VerticalLayout {
 
     private Div crearCard(Modelo3d m) {
 
-        Div card=new Div();
-        card.getStyle().set("border","1px solid rgba(0,0,0,0.10)");
-        card.getStyle().set("border-radius","12px");
-        card.getStyle().set("padding","10px");
-        card.getStyle().set("background","#fff");
-        card.getStyle().set("box-shadow","0 1px 6px rgba(0,0,0,0.06)");
+        Div card = new Div();
+        card.addClassName("card-modelo");
 
-        Div zonaImg=new Div();
-        zonaImg.getStyle().set("height","150px");
-        zonaImg.getStyle().set("border-radius","10px");
-        zonaImg.getStyle().set("overflow","hidden");
-        zonaImg.getStyle().set("background","#f3f4f6");
-        zonaImg.getStyle().set("display","flex");
-        zonaImg.getStyle().set("align-items","center");
-        zonaImg.getStyle().set("justify-content","center");
+        Div zonaImg = new Div();
+        zonaImg.addClassName("preview-modelo");
 
-        boolean tieneMiniReal = false;
-
-        if (m.getPreviewRuta() != null && !m.getPreviewRuta().trim().isEmpty()) {
-            try {
-                Path png = storage.resolverRutaRelativa(m.getPreviewRuta());
-                tieneMiniReal = Files.exists(png);
-            } catch (Exception ignored) {
-                tieneMiniReal = false;
-            }
-        }
-
-        if (tieneMiniReal) {
-            //de momento preview usa files/preview/id para no exponer rutas físicas del servidor
-            Image img =new Image("/files/preview/" +m.getId(),"preview");
-            img.setWidth("100%");
-            img.setHeight("150px");
-            img.getStyle().set("object-fit","cover");
+        if (tienePreview(m)) {
+            Image img = new Image("/files/preview/" + m.getId(), "preview modelo");
             zonaImg.add(img);
         } else {
-            Span s=new Span("sin mini");
-            s.getStyle().set("opacity","0.6");
-            zonaImg.add(s);
+            Span sinMini = new Span("Sin miniatura");
+            sinMini.addClassName("sin-preview");
+            zonaImg.add(sinMini);
         }
 
-            Span nombre=new Span(m.getNombre() != null ? m.getNombre() : ("Modelo #" + m.getId()));
-        nombre.getStyle().set("font-weight","600");
-        nombre.getStyle().set("display","block");
-        nombre.getStyle().set("margin-top","10px");
+        Span nombre = new Span(nombreModelo(m));
+        nombre.addClassName("nombre-modelo-card");
 
-        Span archivo =new Span(m.getNombreArchivoOriginal() != null ? m.getNombreArchivoOriginal() : "");
-        archivo.getStyle().set("display","block");
-        archivo.getStyle().set("opacity","0.65");
-        archivo.getStyle().set("font-size","0.85em");
+        Span archivo = new Span(nombreArchivo(m));
+        archivo.addClassName("archivo-modelo-card");
 
-        Button botonVer = new Button("Ver", e -> {
+        Div datos = new Div();
+        datos.addClassName("datos-modelo-card");
+
+        if (m.isEsPredisenado()) {
+            datos.add(etiquetaDato("Prediseñado"));
+        } else {
+            datos.add(etiquetaDato("Usuario"));
+        }
+
+        if (m.getVolumenCm3() != null) {
+            datos.add(etiquetaDato(formatearNumero(m.getVolumenCm3()) + " cm³"));
+        }
+
+        if (m.getAlturaMax() != null) {
+            datos.add(etiquetaDato("Alt. " + formatearNumero(m.getAlturaMax()) + " mm"));
+        }
+
+        Button botonVer = BloquesVista.botonPrincipal("Ver modelo");
+        botonVer.addClickListener(e -> {
             UI ui = UI.getCurrent();
-            if (ui != null) ui.navigate("modelo/" + m.getId());
+
+            if (ui != null) {
+                ui.navigate("modelo/" + m.getId());
+            }
         });
 
-        botonVer.getStyle().set("margin-top","10px");
+        botonVer.getStyle().set("width", "100%");
 
-
-        card.add(zonaImg, nombre, archivo, botonVer);
-
-
-
-        card.getElement().addEventListener("mouseover", e -> {
-            card.getStyle().set("box-shadow","0 3px 14px rgba(0,0,0,0.12)");
-
-        });
-        card.getElement().addEventListener("mouseout", e -> {
-            card.getStyle().set("box-shadow","0 1px 6px rgba(0,0,0,0.06)");
-        });
-
+        card.add(zonaImg, nombre, archivo, datos, botonVer);
 
         return card;
+    }
+
+    private Span etiquetaDato(String texto) {
+        Span span = new Span(texto);
+        span.addClassName("dato-modelo");
+        return span;
+    }
+
+    private Div crearVacio() {
+        Div caja = new Div();
+        caja.addClassName("card-vacia");
+
+        caja.add(new Span("No se han encontrado modelos con los filtros actuales."));
+
+        return caja;
+    }
+
+    private boolean tienePreview(Modelo3d m) {
+
+        if (m == null) {
+            return false;
+        }
+
+        if (m.getPreviewRuta() == null || m.getPreviewRuta().trim().isEmpty()) {
+            return false;
+        }
+
+        try {
+            Path png = storage.resolverRutaRelativa(m.getPreviewRuta());
+            return Files.exists(png);
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private String nombreModelo(Modelo3d m) {
+
+        if (m.getNombre() != null && !m.getNombre().trim().isEmpty()) {
+            return m.getNombre();
+        }
+
+        return "Modelo #" + m.getId();
+    }
+
+    private String nombreArchivo(Modelo3d m) {
+
+        if (m.getNombreArchivoOriginal() != null && !m.getNombreArchivoOriginal().trim().isEmpty()) {
+            return m.getNombreArchivoOriginal();
+        }
+
+        return "Archivo STL";
+    }
+
+    private String formatearNumero(Float valor) {
+
+        if (valor == null) {
+            return "-";
+        }
+
+        return String.format(java.util.Locale.US, "%.1f", valor);
     }
 }
