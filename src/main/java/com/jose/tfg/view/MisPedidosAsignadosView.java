@@ -9,7 +9,6 @@ import com.jose.tfg.service.PedidoService;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -18,9 +17,17 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.RolesAllowed;
 import org.springframework.security.core.context.SecurityContextHolder;
-
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import com.jose.tfg.model.PedidoEstado;
+import com.jose.tfg.view.componentes.BloquesVista;
+import com.jose.tfg.view.componentes.EstadosVista;
+import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
+import java.math.RoundingMode;
+import java.util.ArrayList;
+
 
 @Route(value = "mis-trabajos", layout = MainLayout.class)
 @PageTitle("Mis pedidos asignados")
@@ -32,58 +39,195 @@ public class MisPedidosAsignadosView extends VerticalLayout {
 
     private final DateTimeFormatter fmt=DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
+    private Grid<Pedido> grid;
+    private ComboBox<PedidoEstado> filtroEstado;
+
+    private Span textoResultados =new Span();
+
+
+    private List<Pedido> pedidosBase= new ArrayList<>();
+
     public MisPedidosAsignadosView(PedidoService pedidoService, EnvioDemoService envioDemoService) {
 
         this.pedidoService =pedidoService;
         this.envioDemoService = envioDemoService;
 
-        setPadding(true);
+        addClassName("isla-pagina");
+        setPadding(false);
+        setSpacing(false);
+        setWidthFull();
+
+        add(
+                BloquesVista.titulo("Mis trabajos"),
+                BloquesVista.subtitulo("Pedidos que tienes asignados para preparar, imprimir o enviar.")
+        );
+
+        construirFiltros();
+        construirGrid();
 
 
-        setSpacing(true);
 
-        add(new H2("Mis pedidos asignados"));
+        add(textoResultados,grid);
 
-        Span ayuda = new Span("Estos son los pedidos que te has asignado. Entra en uno para ver los modelos");
-        ayuda.getStyle().set("opacity","0.8");
-
-        Grid<Pedido> grid =new Grid<>(Pedido.class, false);
-
-        grid.addColumn(Pedido::getId).setHeader("#").setAutoWidth(true).setFlexGrow(0);
-
-        grid.addColumn(p -> p.getFechaCreacion() !=null ? p.getFechaCreacion().format(fmt) : "-")
-                .setHeader("Fecha").setAutoWidth(true);
-
-        grid.addColumn(p -> p.getEstado() !=null ? p.getEstado().name() : "-")
-                .setHeader("Estado").setAutoWidth(true);
-
-        grid.addColumn(p -> p.getCliente() != null ? p.getCliente().getEmail() : "-")
-                .setHeader("Cliente").setAutoWidth(true);
-
-        grid.addColumn(p -> p.getPrecioTotal() != null ? (p.getPrecioTotal().setScale(2) + " €") : "-")
-                .setHeader("Total").setAutoWidth(true);
-
-        grid.addColumn(new ComponentRenderer<>(p -> {
-            Button ver= new Button("Abrir", e -> UI.getCurrent().navigate("pedido/" + p.getId()));
-
-            Button envio = new Button("Envío", e -> UI.getCurrent().navigate("empleado/envio/" + p.getId()));
-
-            Button localizar = new Button("Seguimiento", e -> UI.getCurrent().navigate("pedido/" + p.getId() + "/localizar"));
-            localizar.setEnabled(envioDemoService.etiquetaDePedidoSiPermite(usuarioActual(), p.getId()) != null);
-
-            return new HorizontalLayout(ver, envio, localizar);
-        })).setHeader("").setAutoWidth(true).setFlexGrow(0);
-
-        add(ayuda,grid);
-
-        refrescar(grid);
+        refrescar();
     }
 
-    private void refrescar(Grid<Pedido> grid) {
+    private void construirFiltros() {
+
+        filtroEstado= new ComboBox<>("Estado");
+        filtroEstado.setItems(PedidoEstado.values());
+        filtroEstado.setClearButtonVisible(true);
+        filtroEstado.setPlaceholder("Todos");
+        filtroEstado.setWidth("220px");
+        Button refrescar =BloquesVista.botonSecundario("Refrescar");
+        refrescar.addClickListener(e -> refrescar());
+        Button limpiar= BloquesVista.botonSecundario("Limpiar");
+        limpiar.addClickListener(e -> {
+
+            filtroEstado.clear();
+            refrescar();
+
+        });
+
+        filtroEstado.addValueChangeListener(e -> aplicarFiltros());
+
+        HorizontalLayout barra = new HorizontalLayout(filtroEstado, refrescar, limpiar);
+        barra.addClassName("barra-trabajos-empleado");
+        barra.setWidthFull();
+        barra.setSpacing(true);
+        barra.setDefaultVerticalComponentAlignment(FlexComponent.Alignment.END);
+        barra.getStyle().set("flex-wrap", "wrap");
+
+        textoResultados.addClassName("texto-trabajos-empleado");
+
+
+        add(barra);
+
+    }
+
+    private void construirGrid() {
+
+        grid= new Grid<>(Pedido.class, false);
+        grid.addClassName("tabla-trabajos-empleado");
+
+        grid.setWidthFull();
+
+        grid.addColumn(p -> "#" + p.getId()).setHeader("Pedido").setAutoWidth(true).setFlexGrow(0);
+
+
+
+        grid.addColumn(p -> p.getFechaCreacion() != null ? p.getFechaCreacion().format(fmt) : "-")
+                .setHeader("Fecha")
+                .setAutoWidth(true);
+
+        grid.addColumn(new ComponentRenderer<>(p -> {
+            String estado = p.getEstado() != null ? p.getEstado().name() : "";
+            return EstadosVista.pedido(estado);
+        })).setHeader("Estado").setAutoWidth(true);
+
+        grid.addColumn(new ComponentRenderer<>(p -> {
+            Div caja= new Div();
+
+            Span nombre = new Span(nombreCliente(p));
+            nombre.addClassName("cliente-trabajo");
+            Span email =new Span(emailCliente(p));
+            email.addClassName("cliente-trabajo-email");
+
+
+            caja.add(nombre,email);
+
+            return caja;
+        })).setHeader("Cliente").setAutoWidth(true).setFlexGrow(1);
+
+        grid.addColumn(p -> totalPedido(p)).setHeader("Total").setAutoWidth(true);
+
+        grid.addColumn(new ComponentRenderer<>(p -> crearAcciones(p))).setHeader("Acciones")
+                .setAutoWidth(true).setFlexGrow(0);
+    }
+
+    private Div crearAcciones(Pedido p) {
+
+        Div fila =new Div();
+
+        fila.addClassName("acciones-trabajo");
+
+
+        Button ver = BloquesVista.botonPrincipal("Abrir");
+        ver.addClickListener(e -> UI.getCurrent().navigate("pedido/" + p.getId()));
+
+
+        Button envio= BloquesVista.botonSecundario("Envío");
+        envio.addClickListener(e -> UI.getCurrent().navigate("empleado/envio/" + p.getId()));
+
+        Button localizar =BloquesVista.botonSecundario("Seguimiento");
+        localizar.setEnabled(envioDemoService.etiquetaDePedidoSiPermite(usuarioActual(), p.getId()) != null);
+        localizar.addClickListener(e -> UI.getCurrent().navigate("pedido/" + p.getId() + "/localizar"));
+
+        fila.add(ver, envio,localizar);
+
+
+        return fila;
+
+
+    }
+
+    private void refrescar() {
         Usuario u=usuarioActual();
-        
-        List<Pedido> pedidos= pedidoService.listarAsignadosA(u);
-        grid.setItems(pedidos);
+
+
+        pedidosBase= pedidoService.listarAsignadosA(u);
+        aplicarFiltros();
+    }
+
+    private void aplicarFiltros() {
+
+        PedidoEstado estado =filtroEstado.getValue();
+
+        List<Pedido> filtrados = new ArrayList<>();
+
+        for (Pedido p : pedidosBase) {
+
+            if (estado != null && p.getEstado() != estado) {
+                continue;
+            }
+
+            filtrados.add(p);
+        }
+
+        textoResultados.setText(filtrados.size() + " trabajo(s) encontrado(s)");
+
+        grid.setItems(filtrados);
+    }
+
+    private String nombreCliente(Pedido p) {
+
+        if (p.getCliente() == null) {
+            return "Cliente";
+        }
+
+        if (p.getCliente().getNombre() != null && !p.getCliente().getNombre().isBlank()) {
+            return p.getCliente().getNombre();
+        }
+
+        return "Cliente";
+    }
+
+    private String emailCliente(Pedido p) {
+
+        if (p.getCliente() == null || p.getCliente().getEmail() == null) {
+            return "-";
+        }
+
+        return p.getCliente().getEmail();
+    }
+
+    private String totalPedido(Pedido p) {
+
+        if (p.getPrecioTotal() == null) {
+            return "-";
+        }
+
+        return p.getPrecioTotal().setScale(2, RoundingMode.HALF_UP) + " €";
     }
 
     private Usuario usuarioActual() {

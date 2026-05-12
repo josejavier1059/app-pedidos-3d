@@ -31,7 +31,7 @@ import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.DetachEvent;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-
+import com.jose.tfg.view.componentes.BloquesVista;
 
 
 @Route(value = "pedido/:id", layout =MainLayout.class)
@@ -59,8 +59,10 @@ public class PedidoDetalleView extends VerticalLayout implements BeforeEnterObse
         this.chatService = chatService;
         this.incidenciaService = incidenciaService;
         this.checkoutService = checkoutService;
-        setPadding(true);
-        setSpacing(true);
+        addClassName("isla-pagina");
+        setPadding(false);
+        setSpacing(false);
+        setWidthFull();
 
     }
 
@@ -99,23 +101,13 @@ public class PedidoDetalleView extends VerticalLayout implements BeforeEnterObse
         ConversacionChat conversacionPedido = chatService.obtenerOcrearConversacionPedido(pedido);
         chatService.marcarLeidos(conversacionPedido.getId(), yo);
 
-        H2 titulo =new H2("Pedido #" + pedido.getId());
-
         PagoEstado estadoPagoDetalle = pedidoService.getEstadoPagoPedido(pedido.getId());
 
         String textoEstado = (yo.getRol() == Rol.CLIENTE)
                 ? pedidoService.getEstadoTextoCliente(pedido)
                 : (pedido.getEstado() != null ? pedido.getEstado().name() : "-");
 
-        Span info = new Span(
-                "Fecha: " + (pedido.getFechaCreacion() != null ? pedido.getFechaCreacion().format(fmt) : "-")
-                        + " | Estado: " + textoEstado
-                        + " | Pago: " + (estadoPagoDetalle != null ? estadoPagoDetalle.name() : "-")
-                        + " | Total: " + (pedido.getPrecioTotal() != null ? pedido.getPrecioTotal().setScale(2) + " €" : "-")
-        );
-
-        Span asignado =new Span("Asignado a: " + (pedido.getEmpleadoAsignado() == null ? "—" : pedido.getEmpleadoAsignado().getNombre()));
-        asignado.getStyle().set("opacity","0.85");
+        Div cabeceraPedido = construirCabeceraPedido(pedido, yo, estadoPagoDetalle, textoEstado);
 
         boolean puedeOperarComoEmpleado =
                 yo.getRol() ==Rol.ADMINISTRADOR
@@ -183,6 +175,9 @@ public class PedidoDetalleView extends VerticalLayout implements BeforeEnterObse
 
         HorizontalLayout filaExtra = new HorizontalLayout();
         filaExtra.setSpacing(true);
+        filaExtra.setPadding(false);
+        filaExtra.addClassName("fila-acciones-pedido");
+        filaExtra.setWidthFull();
         if (btnEnvio != null) filaExtra.add(btnEnvio);
         filaExtra.add(btnLocalizar);
         filaExtra.add(btnVerIncidencias);
@@ -315,8 +310,10 @@ public class PedidoDetalleView extends VerticalLayout implements BeforeEnterObse
         VerticalLayout bloqueHistorial = new VerticalLayout();
         bloqueHistorial.setSpacing(true);
         bloqueHistorial.setPadding(false);
-
-        H2 hHist = new H2("Historial de estados");
+        bloqueHistorial.addClassName("bloque-pedido");
+        Div hHist = new Div();
+        hHist.setText("Historial de estados");
+        hHist.addClassName("titulo-bloque-pedido");
 
         Grid<PedidoEstadoHistorial> gridHist = new Grid<>(PedidoEstadoHistorial.class, false);
         gridHist.addColumn(h -> h.getFecha() != null ? h.getFecha().format(fmt) : "-")
@@ -342,8 +339,316 @@ public class PedidoDetalleView extends VerticalLayout implements BeforeEnterObse
             else UI.getCurrent().navigate("pedidos");
         });
 
-        add(titulo, info, asignado, bloqueEstado, filaExtra, grid, bloqueIncidencias, bloqueHistorial, bloqueChat, volver);
+        Div bloqueItems= new Div();
+        bloqueItems.addClassName("bloque-pedido");
+        Div tituloItems = new Div();
+        tituloItems.setText("Modelos del pedido");
+        tituloItems.addClassName("titulo-bloque-pedido");
+        bloqueItems.add(tituloItems, grid);
+        Div bloqueExtra = new Div();
+        bloqueExtra.addClassName("bloque-pedido");
+        bloqueExtra.add(filaExtra);
+
+
+        Div progresoPedido= construirProgresoPedido(pedido);
+
+
+        add(cabeceraPedido,progresoPedido, bloqueEstado,bloqueExtra, bloqueItems, bloqueIncidencias, bloqueHistorial, bloqueChat, volver);
     }
+
+
+
+
+    private Div construirCabeceraPedido(Pedido pedido, Usuario yo, PagoEstado estadoPago, String textoEstado) {
+
+        Div caja =new Div();
+
+        caja.addClassName("detalle-pedido-cabecera");
+
+        Div arriba = new Div();
+        arriba.addClassName("detalle-pedido-arriba");
+
+
+        Div zonaTitulo= new Div();
+
+        Span titulo = new Span("Pedido #" + pedido.getId());
+
+        titulo.addClassName("detalle-pedido-titulo");
+
+        Span subtitulo = new Span("Creado el " + fechaPedido(pedido));
+        subtitulo.addClassName("detalle-pedido-subtitulo");
+
+
+        zonaTitulo.add(titulo,subtitulo);
+
+
+
+        Div chips =new Div();
+        chips.addClassName("detalle-pedido-chips");
+        chips.add(chipEstadoPedido(pedido,textoEstado));
+        chips.add(chipPagoPedido(estadoPago));
+
+
+        arriba.add(zonaTitulo, chips);
+
+        Div datos=new Div();
+        datos.addClassName("detalle-pedido-datos");
+
+        datos.add(
+                datoCabecera("Total", totalPedido(pedido)),
+                datoCabecera("Items",numeroItemsPedido(pedido)),
+                datoCabecera("Asignado a", empleadoPedido(pedido)),
+                datoCabecera("Último cambio",ultimoCambioPedido(pedido))
+        );
+
+        caja.add(arriba, datos);
+        return caja;
+
+    }
+
+    private Div datoCabecera(String titulo, String valor) {
+
+        Div caja= new Div();
+        caja.addClassName("detalle-pedido-dato");
+
+
+        Span t =new Span(titulo);
+
+        Span v = new Span();
+
+        v.getElement().setProperty("innerHTML","<strong>" + escaparHtml(valor) + "</strong>");
+
+        caja.add(t,v);
+        return caja;
+    }
+
+    private Span chipEstadoPedido(Pedido pedido, String textoEstado) {
+
+        if (pedido ==null || pedido.getEstado() == null) {
+            return BloquesVista.estado("Sin estado", "info");
+        }
+
+        if (pedido.getEstado() == PedidoEstado.CANCELADO) {
+
+            return BloquesVista.estado(textoEstado,"error");
+        }
+
+
+        if (pedido.getEstado() == PedidoEstado.BLOQUEADO) {
+            return BloquesVista.estado(textoEstado, "aviso");
+        }
+
+
+        if (pedido.getEstado()== PedidoEstado.FINALIZADO || pedido.getEstado() == PedidoEstado.ENVIADO) {
+            return BloquesVista.estado(textoEstado, "bien");
+
+        }
+
+        return BloquesVista.estado(textoEstado,"info");
+
+    }
+
+    private Span chipPagoPedido(PagoEstado estadoPago) {
+
+        if (estadoPago== null) {
+            return BloquesVista.estado("Pago pendiente", "aviso");
+        }
+
+        if (estadoPago == PagoEstado.PAGADO) {
+            return BloquesVista.estado("Pago pagado","bien");
+        }
+
+        if (estadoPago == PagoEstado.FALLIDO || estadoPago == PagoEstado.CANCELADO) {
+            return BloquesVista.estado("Pago " + estadoPago.name().toLowerCase(), "error");
+        }
+
+
+
+        if (estadoPago == PagoEstado.REEMBOLSADO) {
+            return BloquesVista.estado("Pago reembolsado", "info");
+        }
+
+        return BloquesVista.estado("Pago pendiente", "aviso");
+    }
+
+    private String fechaPedido(Pedido pedido) {
+
+        if (pedido.getFechaCreacion()== null) {
+            return "-";
+
+        }
+
+        return pedido.getFechaCreacion().format(fmt);
+    }
+
+    private String totalPedido(Pedido pedido) {
+
+        if (pedido.getPrecioTotal() == null) {
+            return "-";
+        }
+
+        return pedido.getPrecioTotal().setScale(2) + " €";
+    }
+
+    private String numeroItemsPedido(Pedido pedido) {
+
+        if (pedido.getItems() == null) {
+            return "0";
+        }
+
+        return String.valueOf(pedido.getItems().size());
+
+    }
+
+    private String empleadoPedido(Pedido pedido) {
+
+        if (pedido.getEmpleadoAsignado()== null) {
+            return "Sin asignar";
+        }
+
+        if (pedido.getEmpleadoAsignado().getNombre() == null || pedido.getEmpleadoAsignado().getNombre().isBlank()) {
+            return "Empleado asignado";
+        }
+
+        return pedido.getEmpleadoAsignado().getNombre();
+    }
+
+    private String ultimoCambioPedido(Pedido pedido) {
+
+        if (pedido.getFechaUltimoCambioEstado() == null) {
+            return "-";
+        }
+
+        return pedido.getFechaUltimoCambioEstado().format(fmt);
+    }
+
+    private String escaparHtml(String texto) {
+
+
+        if (texto == null) {
+            return "";
+
+        }
+
+        return texto
+                .replace("&", "&amp;")
+                .replace("<", "&lt;").replace(">", "&gt;");
+    }
+
+
+
+    private Div construirProgresoPedido(Pedido pedido) {
+
+        Div bloque = new Div();
+
+        bloque.addClassName("progreso-pedido");
+        Div titulo= new Div();
+        titulo.setText("Progreso del pedido");
+        titulo.addClassName("progreso-pedido-titulo");
+
+
+        Div linea =new Div();
+        linea.addClassName("progreso-pedido-linea");
+
+        int pasoActual = pasoActualPedido(pedido);
+        boolean cancelado = pedido.getEstado() == PedidoEstado.CANCELADO;
+
+        linea.add(
+                crearPasoPedido(1, "Pedido creado", "El pedido ha sido registrado.",pasoActual, cancelado),
+                crearPasoPedido(2, "Archivos", "Preparación o revisión de modelos STL.", pasoActual, cancelado),
+                crearPasoPedido(3, "Impresión","El pedido está en proceso de impresión.", pasoActual,cancelado),
+                crearPasoPedido(4, "Finalizado", "La impresión o preparación ha terminado.", pasoActual, cancelado),
+                crearPasoPedido(5, "Enviado", "El pedido ya tiene salida o seguimiento.", pasoActual, cancelado)
+        );
+
+        bloque.add(titulo,linea);
+
+        return bloque;
+    }
+
+
+
+    private Div crearPasoPedido(int numero, String nombre, String texto, int pasoActual, boolean cancelado) {
+
+        Div caja= new Div();
+
+        caja.addClassName("paso-pedido");
+
+        if (cancelado) {
+            caja.addClassName("paso-cancelado");
+        } else if (numero < pasoActual) {
+            caja.addClassName("paso-hecho");
+        } else if (numero ==pasoActual) {
+            caja.addClassName("paso-actual");
+        } else {
+            caja.addClassName("paso-pendiente");
+        }
+
+
+        Span num= new Span(String.valueOf(numero));
+        num.addClassName("paso-pedido-numero");
+        Span titulo = new Span(nombre);
+        titulo.addClassName("paso-pedido-nombre");
+
+
+        Span desc = new Span(texto);
+        desc.addClassName("paso-pedido-texto");
+
+        caja.add(num,titulo, desc);
+
+        return caja;
+    }
+
+    private int pasoActualPedido(Pedido pedido) {
+
+        if (pedido== null || pedido.getEstado() == null) {
+            return 1;
+        }
+
+
+
+        PedidoEstado estado =pedido.getEstado();
+
+
+        if (estado == PedidoEstado.PENDIENTE) {
+            return 1;
+        }
+
+        if (estado == PedidoEstado.ASIGNADO) {
+            return 1;
+        }
+
+        if (estado == PedidoEstado.PREPARANDO_ARCHIVOS) {
+            return 2;
+        }
+
+        if (estado == PedidoEstado.BLOQUEADO) {
+            return 2;
+        }
+
+        if (estado == PedidoEstado.IMPRIMIENDO) {
+            return 3;
+        }
+
+        if (estado == PedidoEstado.FINALIZADO) {
+            return 4;
+        }
+
+
+        if (estado == PedidoEstado.ENVIADO) {
+            return 5;
+        }
+
+        if (estado == PedidoEstado.CANCELADO) {
+            return 1;
+        }
+
+        return 1;
+        
+    }
+
+
+
 
     private VerticalLayout construirBloqueAccionesEmpleado(Pedido pedido, Usuario yo) {
 
@@ -522,7 +827,11 @@ public class PedidoDetalleView extends VerticalLayout implements BeforeEnterObse
         bloque.setSpacing(true);
         bloque.setPadding(false);
 
-        H2 h = new H2("Chat del pedido");
+        bloque.addClassName("bloque-pedido");
+
+        Div h = new Div();
+        h.setText("Chat del pedido");
+        h.addClassName("titulo-bloque-pedido");
 
         listaChatPedido = new Div();
         listaChatPedido.setWidthFull();
@@ -560,8 +869,14 @@ public class PedidoDetalleView extends VerticalLayout implements BeforeEnterObse
         VerticalLayout bloque = new VerticalLayout();
         bloque.setSpacing(true);
         bloque.setPadding(false);
+        bloque.addClassName("bloque-pedido");
 
-        H2 h = new H2("Incidencias del pedido");
+
+
+        Div h = new Div();
+        h.setText("Incidencias del pedido");
+        h.addClassName("titulo-bloque-pedido");
+
 
         Grid<Incidencia> grid = new Grid<>(Incidencia.class, false);
         grid.addColumn(Incidencia::getId).setHeader("#").setAutoWidth(true).setFlexGrow(0);
