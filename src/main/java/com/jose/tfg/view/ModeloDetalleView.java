@@ -15,15 +15,13 @@ import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.html.*;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.Notification.Position;
-import com.vaadin.flow.component.orderedlayout.FlexComponent;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.dom.DomEventListener;
 import com.vaadin.flow.router.*;
 import jakarta.annotation.security.RolesAllowed;
 import org.springframework.security.core.context.SecurityContextHolder;
-
+import com.jose.tfg.view.componentes.BloquesVista;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.util.List;
@@ -31,7 +29,7 @@ import java.util.Locale;
 
 @Route(value="modelo/:id", layout= MainLayout.class)
 @PageTitle("Detalle modelo")
-@RolesAllowed({"CLIENTE","ADMINISTRADOR"})
+@RolesAllowed({"CLIENTE","EMPLEADO","ADMINISTRADOR"})
 @JsModule("./editor3d.js")
 public class ModeloDetalleView extends VerticalLayout implements BeforeEnterObserver {
 
@@ -48,12 +46,12 @@ public class ModeloDetalleView extends VerticalLayout implements BeforeEnterObse
     private final H2 titulo =new H2("Modelo");
     private final Span badgeVis=new Span("-");
 
-    private final Paragraph info =new Paragraph("");
+
 
     private final Image preview =new Image("","preview");
     private final Div visor3d=new Div();
 
-    private final Button btnVer3d = new Button("Ver 3D");
+    private final Button btnVer3d = BloquesVista.botonSecundario("Ver 3D");
 
     private final ComboBox<Material> comboMaterial =new ComboBox<Material>("Material");
     private final ComboBox<ResolucionImpresion> comboResolucion =new ComboBox<ResolucionImpresion>("Resolución");
@@ -89,60 +87,47 @@ public class ModeloDetalleView extends VerticalLayout implements BeforeEnterObse
 
         nf.setMaximumFractionDigits(2);
 
-        setPadding(true);
-        setSpacing(true);
-
+        addClassName("isla-pagina");
+        setPadding(false);
+        setSpacing(false);
         setWidthFull();
 
-        badgeVis.getStyle().set("padding","4px 10px")
-                .set("border-radius","999px").set("background", "var(--lumo-contrast-10pct)")
-                .set("font-size","12px").set("opacity","0.9");
 
-        HorizontalLayout cab =new HorizontalLayout(titulo,badgeVis);
-        cab.setWidthFull();
 
-        cab.setDefaultVerticalComponentAlignment(FlexComponent.Alignment.CENTER);
-        cab.expand(titulo);
+        titulo.addClassName("modelo-detalle-titulo");
 
-        preview.setWidth("320px");
-        preview.getStyle().set("border-radius","12px");
+        badgeVis.addClassName("modelo-badge");
 
-        preview.getStyle().set("box-shadow", "0 6px 18px rgba(0,0,0,.08)");
-        preview.getStyle().set("background","var(--lumo-contrast-5pct)");
+        preview.addClassName("modelo-preview-grande");
 
         //  el placeholder por si acaso falla
         preview.getElement().addEventListener("error", new PreviewErrorListener());
 
-        visor3d.setWidthFull();
-        visor3d.setHeight("420px");
-
-        visor3d.getStyle().set("border-radius","14px")
-                .set("overflow", "hidden").set("border","1px solid var(--lumo-contrast-10pct)")
-                .set("box-shadow", "0 6px 18px rgba(0,0,0,.06)");
+        visor3d.addClassName("modelo-visor-3d");
         visor3d.setVisible(false);
 
-        btnVer3d.getStyle().set("margin-top","8px");
+        btnVer3d.getStyle().set("margin-top","12px");
 
 
 
         btnVer3d.addClickListener(new Ver3dClick());
 
 
-        comboMaterial.setWidth("320px");
+        comboMaterial.setWidthFull();
 
 
         comboMaterial.setItemLabelGenerator(new MaterialLabel());
 
 
         comboResolucion.setItems(ResolucionImpresion.values());
-        comboResolucion.setWidth("170px");
+        comboResolucion.setWidthFull();
         comboResolucion.setValue(ResolucionImpresion.MEDIA);
 
 
         campoCantidad.setMin(1);
         campoCantidad.setStepButtonsVisible(true);
         campoCantidad.setValue(1);
-        campoCantidad.setWidth("130px");
+        campoCantidad.setWidthFull();
 
 
         comboMaterial.addValueChangeListener(e -> recalcularCoste());
@@ -150,36 +135,9 @@ public class ModeloDetalleView extends VerticalLayout implements BeforeEnterObse
         checkSoportes.addValueChangeListener(e -> recalcularCoste());
         campoCantidad.addValueChangeListener(e -> recalcularCoste());
 
-        HorizontalLayout fila1=new HorizontalLayout(comboMaterial,comboResolucion, campoCantidad);
-
-        fila1.setWidthFull();
-        fila1.setDefaultVerticalComponentAlignment(FlexComponent.Alignment.END);
-        fila1.setFlexGrow(1,comboMaterial);
-
-        HorizontalLayout fila2 =new HorizontalLayout(checkSoportes);
-
-        fila2.setWidthFull();
-
-        HorizontalLayout filaCoste= new HorizontalLayout(
-                new Span("Unitario:"), costeUnit,
-                new Span(" | Línea:"),costeLinea);
-
-        HorizontalLayout filaVol =new HorizontalLayout(
-                new Span("Volumen (real):"),volReal
-        );
-
-        filaVol.getStyle().set("margin-top", "4px");
-        filaVol.getStyle().set("opacity","0.9");
-
-        filaCoste.getStyle().set("margin-top", "6px");
-
-        filaCoste.getStyle().set("opacity","0.9");
-
         acciones.setPadding(false);
         acciones.setSpacing(true);
-        acciones.getStyle().set("margin-top", "10px");
-
-        add(cab, preview,btnVer3d, visor3d,info, fila1, fila2,filaCoste, filaVol, acciones);
+        acciones.addClassName("modelo-acciones");
 
     }
 
@@ -218,14 +176,14 @@ public class ModeloDetalleView extends VerticalLayout implements BeforeEnterObse
 
         titulo.setText(m.getNombre() != null ? m.getNombre() : ("Modelo #" + m.getId()));
 
-        VisibilidadModelo vis =m.getVisibilidad();
 
-        badgeVis.setText(vis != null ? vis.name() : "-");
+
+
 
         preview.setSrc("/files/preview/" + m.getId());
 
 
-        info.setText("Visibilidad: " + (vis != null ? vis.name() : "-"));
+
 
         List<Material> mats= materialRepo.findAll();
 
@@ -248,35 +206,48 @@ public class ModeloDetalleView extends VerticalLayout implements BeforeEnterObse
         acciones.removeAll();
 
 
+
+
+
         Anchor stl =new Anchor("/files/modelo/" + m.getId(), "Descargar STL");
         stl.getElement().setAttribute("target","_blank");
+        stl.getElement().getThemeList().add("button");
+        stl.getElement().getThemeList().add("secondary");
+        stl.getStyle().set("text-align", "center");
+        stl.getStyle().set("width", "100%");
+        stl.getStyle().set("box-sizing", "border-box");
 
-        Button editar =new Button("Modificar modelo");
+
+        Button editar = BloquesVista.botonSecundario("Modificar modelo");
         editar.addClickListener(new EditarClick(m.getId()));
 
-
-
-        Button anadir =new Button("Añadir al carrito");
-        anadir.getStyle().set("font-weight", "600");
+        Button anadir = BloquesVista.botonPrincipal("Añadir al carrito");
         anadir.addClickListener(new AnadirClick());
 
-
-
-
-        Button volver = new Button("Volver");
+        Button volver = BloquesVista.botonSecundario("Volver al catálogo");
         volver.addClickListener(new VolverClick());
 
 
 
-        HorizontalLayout filaAcc =new HorizontalLayout(stl, editar, anadir,volver);
 
-        filaAcc.setWidthFull();
-        filaAcc.setDefaultVerticalComponentAlignment(FlexComponent.Alignment.CENTER);
-        filaAcc.getStyle().set("gap","10px");
+        editar.setWidthFull();
+        anadir.setWidthFull();
+        volver.setWidthFull();
 
+        acciones.add(anadir, editar, stl, volver);
 
+        removeAll();
 
-        acciones.add(filaAcc);
+        Div izquierda =crearPanelModelo(m);
+
+        Div derecha = crearPanelConfiguracion();
+
+        Div layout= new Div();
+
+        layout.addClassName("modelo-detalle-layout");
+        layout.add(izquierda,derecha);
+
+        add(layout);
 
         recalcularCoste();
 
@@ -286,6 +257,167 @@ public class ModeloDetalleView extends VerticalLayout implements BeforeEnterObse
 
 
     }
+
+
+    private Div crearPanelModelo(Modelo3d m) {
+        Div panel =new Div();
+        panel.addClassName("modelo-detalle-panel");
+        Div cabecera = new Div();
+        cabecera.addClassName("modelo-detalle-cabecera");
+
+
+        Div textos =new Div();
+
+        Span subtitulo= new Span(nombreArchivoModelo(m));
+        subtitulo.addClassName("modelo-detalle-subtitulo");
+
+        prepararBadgeVisibilidad(m);
+
+        textos.add(titulo, subtitulo);
+        cabecera.add(textos, badgeVis);
+
+        panel.add(cabecera, preview, btnVer3d,visor3d, crearDatosTecnicosModelo(m));
+
+        return panel;
+
+    }
+
+    private Div crearPanelConfiguracion() {
+
+        Div panel= new Div();
+
+        panel.addClassName("modelo-detalle-panel");
+
+        Div tituloPanel = new Div();
+        tituloPanel.setText("Configurar impresión");
+
+        tituloPanel.addClassName("modelo-panel-titulo");
+
+        Div formulario = new Div();
+        formulario.addClassName("modelo-formulario");
+        formulario.add(comboMaterial, comboResolucion,campoCantidad, checkSoportes);
+
+        panel.add(tituloPanel,formulario, crearBloqueCosteModelo(), acciones, crearAyudaModelo());
+
+        return panel;
+
+    }
+
+    private Div crearDatosTecnicosModelo(Modelo3d m) {
+
+
+        Div datos= new Div();
+        datos.addClassName("modelo-fila-datos");
+
+        datos.add(
+                datoModelo("Volumen", formatearFloatModelo(m.getVolumenCm3(), " cm³")),
+                datoModelo("Altura", formatearFloatModelo(m.getAlturaMax(), " mm")),
+                datoModelo("Ancho",formatearFloatModelo(m.getAnchoMax(), " mm")),
+                datoModelo("Largo", formatearFloatModelo(m.getLargoMax(), " mm"))
+        );
+
+
+        return datos;
+    }
+
+    private Div crearBloqueCosteModelo() {
+
+
+        Div caja = new Div();
+        caja.addClassName("modelo-coste");
+
+        caja.add(
+                lineaCosteModelo("Precio unitario",costeUnit),
+                lineaCosteModelo("Volumen real", volReal),
+                lineaCosteModelo("Total", costeLinea)
+        );
+
+        return caja;
+
+    }
+
+    private Div lineaCosteModelo(String texto,Span valor) {
+
+        Div linea = new Div();
+        linea.addClassName("modelo-coste-linea");
+
+        Span izq= new Span(texto);
+
+        linea.add(izq, valor);
+
+        return linea;
+
+    }
+
+    private Div datoModelo(String nombre,String valor) {
+
+        Div caja =new Div();
+        caja.addClassName("modelo-dato");
+        Span n = new Span(nombre);
+        Span v = new Span();
+        v.getElement().setProperty("innerHTML","<strong>" + escaparHtmlModelo(valor) + "</strong>");
+
+        caja.add(n, v);
+
+
+        return caja;
+    }
+
+    private Div crearAyudaModelo() {
+        Div aviso = new Div();
+        aviso.addClassName("modelo-ayuda");
+        aviso.setText("El precio se recalcula automáticamente según el material, la resolución, los soportes, la cantidad y los cambios guardados en el editor.");
+        return aviso;
+    }
+
+    private void prepararBadgeVisibilidad(Modelo3d m) {
+        VisibilidadModelo vis= m.getVisibilidad();
+
+        badgeVis.setText(vis !=null ? vis.name() : "-");
+
+
+        badgeVis.removeClassName("modelo-badge-publico");
+        badgeVis.removeClassName("modelo-badge-privado");
+        if (vis== VisibilidadModelo.PUBLICO) {
+            badgeVis.addClassName("modelo-badge-publico");
+        } else {
+            badgeVis.addClassName("modelo-badge-privado");
+        }
+    }
+
+
+
+
+    private String nombreArchivoModelo(Modelo3d m) {
+
+        if (m.getNombreArchivoOriginal() != null && !m.getNombreArchivoOriginal().trim().isEmpty()) {
+            return m.getNombreArchivoOriginal();
+        }
+
+        return "Archivo STL";
+    }
+
+    private String formatearFloatModelo(Float valor,String sufijo) {
+
+        if (valor== null) {
+            return "-";
+        }
+
+        return nf.format(valor) + sufijo;
+    }
+
+    private String escaparHtmlModelo(String texto) {
+
+
+        if (texto == null) {
+            return "";
+        }
+
+        return texto
+                .replace("&", "&amp;").replace("<", "&lt;")
+                .replace(">", "&gt;");
+    }
+
 
 
     // ya esto es del 3d
