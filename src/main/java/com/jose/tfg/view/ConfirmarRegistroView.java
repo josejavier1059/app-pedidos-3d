@@ -3,13 +3,14 @@ package com.jose.tfg.view;
 
 import com.jose.tfg.model.Usuario;
 import com.jose.tfg.model.TipoVerificacion;
-import com.jose.tfg.security.SecurityUserDetails;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
+import com.vaadin.flow.component.html.Span;
 import com.jose.tfg.service.UsuarioService;
 import com.jose.tfg.service.VerificacionService;
 import com.vaadin.flow.router.PageTitle;
@@ -30,22 +31,40 @@ public class ConfirmarRegistroView extends VerticalLayout {
 
     public ConfirmarRegistroView(VerificacionService verificacionService,UsuarioService usuarioService) {
 
-        setSpacing(true);
+        addClassName("auth-pagina");
+        setSpacing(false);
 
-        setPadding(true);
+        setPadding(false);
         setAlignItems(Alignment.CENTER);
+        setJustifyContentMode(JustifyContentMode.CENTER);
+        setSizeFull();
 
+        Div tarjeta =new Div();
+        tarjeta.addClassName("auth-card");
 
-        add(new H1("Confirma tu cuenta"));
+        H1 titulo =new H1("Confirma tu cuenta");
+        titulo.addClassName("auth-titulo");
 
+        Span subtitulo =new Span("Introduce el código que hemos enviado al correo indicado durante el registro.");
+        subtitulo.addClassName("auth-subtitulo");
 
-        Notification.show("No recargues esta página o PERDERAS el registro",1000000,Notification.Position.MIDDLE);
+        Div aviso =new Div();
+        aviso.addClassName("auth-aviso");
+        aviso.setText("No recargues esta página hasta finalizar el registro, porque los datos todavía están guardados de forma temporal.");
 
         var campoCodigo =new TextField("Código que te hemos enviado");
+        campoCodigo.setWidthFull();
 
-        var botonFinalizar=new Button("Finalizar Registro");
+        var botonFinalizar=new Button("Finalizar registro");
+        botonFinalizar.getElement().getThemeList().add("primary");
 
         var botonVolver = new Button("Volver a registro", e -> UI.getCurrent().navigate("registro"));
+        botonVolver.getElement().getThemeList().add("secondary");
+
+        Div acciones =new Div();
+        acciones.addClassName("auth-acciones");
+        acciones.add(botonFinalizar,botonVolver);
+
         botonFinalizar.addClickListener(evt -> {
 
             var sesion= VaadinSession.getCurrent();
@@ -119,6 +138,7 @@ public class ConfirmarRegistroView extends VerticalLayout {
         });
 
 
-        add(campoCodigo,botonFinalizar,botonVolver);
+        tarjeta.add(titulo,subtitulo,aviso,campoCodigo,acciones);
+        add(tarjeta);
     }
 }

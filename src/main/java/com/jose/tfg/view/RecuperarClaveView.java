@@ -15,10 +15,12 @@ import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
-
-
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.Span;
 
 import java.util.Optional;
+
+
 
 
 
@@ -48,6 +50,7 @@ public class RecuperarClaveView extends VerticalLayout {
     private Button botonEnviarCodigo;
     private Button botonConfirmar;
 
+    private Div segundaParte;
 
     private Optional<Usuario> usuarioObjetivo= Optional.empty();
 
@@ -58,26 +61,52 @@ public class RecuperarClaveView extends VerticalLayout {
 
         this.usuarioService =usuarioService;
 
-        setSpacing(true);
+        addClassName("auth-pagina");
+        setSpacing(false);
 
-        setPadding(true);
+        setPadding(false);
 
         setAlignItems(Alignment.CENTER);
+        setJustifyContentMode(JustifyContentMode.CENTER);
+        setSizeFull();
 
 
+        Div tarjeta =new Div();
+        tarjeta.addClassName("auth-card");
 
-        add(new H1("Recuperar contraseña"));
+        H1 titulo =new H1("Recuperar contraseña");
+        titulo.addClassName("auth-titulo");
 
+        Span subtitulo =new Span("Te enviaremos un código para crear una contraseña nueva.");
+        subtitulo.addClassName("auth-subtitulo");
 
-        construirPrimeraParte();
+        tarjeta.add(titulo,subtitulo,construirPrimeraParte());
+
+        segundaParte = new Div();
+        segundaParte.addClassName("auth-bloque-oculto");
+        tarjeta.add(segundaParte);
+
+        Button volverLogin =new Button("Volver al login", e -> UI.getCurrent().navigate("login"));
+        volverLogin.getElement().getThemeList().add("secondary");
+        volverLogin.setWidthFull();
+
+        tarjeta.add(volverLogin);
+
+        add(tarjeta);
 
     }
 
-    private void construirPrimeraParte() {
+    private Div construirPrimeraParte() {
+        Div bloque =new Div();
+        bloque.addClassName("auth-bloque-form");
+
         campoEmail =new EmailField("Introduce tu correo");
+        campoEmail.setWidthFull();
 
 
         botonEnviarCodigo=new Button("Enviar código");
+        botonEnviarCodigo.getElement().getThemeList().add("primary");
+        botonEnviarCodigo.setWidthFull();
 
         botonEnviarCodigo.addClickListener(evento -> {
 
@@ -102,18 +131,33 @@ public class RecuperarClaveView extends VerticalLayout {
             construirSegundaParte();
         });
 
-        add(campoEmail,botonEnviarCodigo);
+        bloque.add(campoEmail,botonEnviarCodigo);
+        return bloque;
     }
 
 
     private void construirSegundaParte() {
+        segundaParte.removeAll();
+        segundaParte.removeClassName("auth-bloque-oculto");
+        segundaParte.addClassName("auth-bloque-form");
+
+        Div aviso =new Div();
+        aviso.addClassName("auth-aviso");
+        aviso.setText("Revisa el correo e introduce el código antes de que caduque.");
+
         campoCodigo = new TextField("Código recibido");
+        campoCodigo.setWidthFull();
 
         nuevaClave =new PasswordField("Nueva contraseña");
+        nuevaClave.setWidthFull();
 
 
         repetirClave= new PasswordField("Repetir nueva contraseña");
+        repetirClave.setWidthFull();
+
         botonConfirmar= new Button("Confirmar cambio");
+        botonConfirmar.getElement().getThemeList().add("primary");
+        botonConfirmar.setWidthFull();
 
 
         botonConfirmar.addClickListener(e -> {
@@ -163,6 +207,6 @@ public class RecuperarClaveView extends VerticalLayout {
         });
 
 
-        add(campoCodigo,nuevaClave,repetirClave, botonConfirmar);
+        segundaParte.add(aviso,campoCodigo,nuevaClave,repetirClave, botonConfirmar);
     }
 }

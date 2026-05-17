@@ -7,11 +7,12 @@ import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.login.LoginForm;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
-
-
-
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.router.PageTitle;
 
 @Route("login")
+@PageTitle("Acceso")
 @PermitAll
 public class LoginView extends VerticalLayout {
 
@@ -23,13 +24,34 @@ public class LoginView extends VerticalLayout {
 
 
 
-        H1 titulo =new H1("Panel de acceso - TFG Impresión 3D"); // pongo una foto despues
+        addClassName("auth-pagina");
+        setAlignItems(Alignment.CENTER);
+        setSizeFull();
+        setJustifyContentMode(JustifyContentMode.CENTER);
+
+        Div tarjeta = new Div();
+        tarjeta.addClassName("auth-card");
+
+        Div marca =new Div();
+        marca.setText("Isla3D Lab");
+        marca.addClassName("auth-marca");
+
+        H1 titulo =new H1("Panel de acceso");
+        titulo.addClassName("auth-titulo");
+
+        Span subtitulo =new Span("Entra para gestionar tus modelos, pedidos e impresiones 3D.");
+        subtitulo.addClassName("auth-subtitulo");
 
         LoginForm formularioAcceso= new LoginForm();
-        LoginI18n textoTraducido=crearTextosLogin();
+        formularioAcceso.addClassName("auth-login-form");
+
+
+        LoginI18n textoTraducido= crearTextosLogin();
         formularioAcceso.setI18n(textoTraducido);
 
         Button crearCuenta = new Button("Crear cuenta", e -> UI.getCurrent().navigate("registro"));
+        crearCuenta.addClassName("auth-boton-secundario");
+        crearCuenta.setWidthFull();
 
         formularioAcceso.setAction("login");
 
@@ -38,11 +60,13 @@ public class LoginView extends VerticalLayout {
             UI.getCurrent().navigate("recuperar-clave");
         });
 
-        setAlignItems(Alignment.CENTER);
-        setSizeFull();
-        setJustifyContentMode(JustifyContentMode.CENTER);
-        add(titulo);
-        add(formularioAcceso, crearCuenta);
+        tarjeta.add(marca,titulo,subtitulo,formularioAcceso, crearCuenta);
+
+        Div ayuda =new Div();
+        ayuda.addClassName("auth-ayuda");
+        ayuda.setText("Isla3dLab · Plataforma de pedidos de impresión 3D");
+
+        add(tarjeta,ayuda);
     }
 
     // crea traducciones del formulario
@@ -52,7 +76,7 @@ public class LoginView extends VerticalLayout {
 
         // Cabecera
         LoginI18n.Header cabecera= new LoginI18n.Header();
-        cabecera.setTitle("Inicio de Sesión");
+        cabecera.setTitle("Inicio de sesión");
 
         cabecera.setDescription("Introduce tus credenciales para continuar");
 
@@ -80,4 +104,3 @@ public class LoginView extends VerticalLayout {
         return loginTraducido;
     }
 }
-

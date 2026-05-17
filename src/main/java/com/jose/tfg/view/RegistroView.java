@@ -11,13 +11,14 @@ import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.VaadinSession;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
-import jakarta.annotation.security.PermitAll;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.router.PageTitle;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.Span;
 
 
 @Route("registro")
-@PageTitle("Registrese Para Acceder a Todas Las funcionalidades")
+@PageTitle("Registro")
 @AnonymousAllowed
 public class RegistroView extends VerticalLayout {
 
@@ -26,10 +27,20 @@ public class RegistroView extends VerticalLayout {
 
         setSizeFull();
 
+        addClassName("auth-pagina");
+
         setAlignItems(Alignment.CENTER);
         setJustifyContentMode(JustifyContentMode.CENTER);
 
+        Div tarjeta =new Div();
+        tarjeta.addClassName("auth-card");
+        tarjeta.addClassName("auth-card-ancha");
+
         H1 titulo = new H1("Crear nueva cuenta");
+        titulo.addClassName("auth-titulo");
+
+        Span subtitulo =new Span("Completa tus datos para poder subir modelos y realizar pedidos.");
+        subtitulo.addClassName("auth-subtitulo");
 
         TextField nombre =new TextField("Nombre completo");
 
@@ -49,8 +60,32 @@ public class RegistroView extends VerticalLayout {
 
         TextField ciudad =new TextField("Ciudad");
 
+        nombre.setWidthFull();
+        email.setWidthFull();
+        clave.setWidthFull();
+        calle.setWidthFull();
+        numero.setWidthFull();
+        piso.setWidthFull();
+        cp.setWidthFull();
+        ciudad.setWidthFull();
+
+        Div datosCuenta =new Div();
+        datosCuenta.addClassName("auth-form-grid");
+        datosCuenta.add(nombre,email,clave);
+
+        Div direccion = new Div();
+        direccion.addClassName("auth-form-grid");
+        direccion.add(calle,numero,piso,cp,ciudad);
+
         Button registrarseBtn =new Button("Registrarse");
+        registrarseBtn.getElement().getThemeList().add("primary");
+
         Button volverLoginBtn = new Button("Ya tengo cuenta", e -> UI.getCurrent().navigate("login"));
+        volverLoginBtn.getElement().getThemeList().add("secondary");
+
+        Div acciones =new Div();
+        acciones.addClassName("auth-acciones");
+        acciones.add(registrarseBtn,volverLoginBtn);
 
         registrarseBtn.addClickListener(evento -> {
             if (nombre.isEmpty() || email.isEmpty() || clave.isEmpty() || calle.isEmpty() || numero.isEmpty() || cp.isEmpty() || ciudad.isEmpty()) {
@@ -74,7 +109,7 @@ public class RegistroView extends VerticalLayout {
 
             String pisoFinal=(piso.isEmpty()|| piso.getValue().trim().isBlank()) ? "-" : piso.getValue().trim();
 
-            String direccion =calle.getValue().trim() + "/" + numero.getValue().trim() + "/"+ pisoFinal + "/" + cp.getValue().trim() + "/" + ciudad.getValue().trim();
+            String direccionFinal =calle.getValue().trim() + "/" + numero.getValue().trim() + "/"+ pisoFinal + "/" + cp.getValue().trim() + "/" + ciudad.getValue().trim();
 
 
             var sesion = VaadinSession.getCurrent();
@@ -83,7 +118,7 @@ public class RegistroView extends VerticalLayout {
             sesion.setAttribute("email",correo);
             sesion.setAttribute("clave", clave.getValue().trim());
 
-            sesion.setAttribute("direccion",direccion);
+            sesion.setAttribute("direccion",direccionFinal);
 
             Notification.show("Te hemos enviado un código al correo. No recargues esta página hasta confirmarlo", 50000, Notification.Position.MIDDLE);
 
@@ -95,6 +130,11 @@ public class RegistroView extends VerticalLayout {
         });
 
 
-        add(titulo, nombre,email,clave, calle, numero, piso, cp,ciudad, registrarseBtn, volverLoginBtn);
+        Div separador =new Div();
+        separador.addClassName("auth-separador");
+        separador.setText("Datos de acceso y dirección de entrega");
+
+        tarjeta.add(titulo,subtitulo,separador,datosCuenta,direccion,acciones);
+        add(tarjeta);
     }
 }

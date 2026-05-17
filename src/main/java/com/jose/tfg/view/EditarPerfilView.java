@@ -1,23 +1,22 @@
 package com.jose.tfg.view;
 import com.jose.tfg.model.TipoVerificacion;
-import com.jose.tfg.security.SecurityUserDetails;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.jose.tfg.service.VerificacionService;
-import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.RolesAllowed;
 import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.component.html.Paragraph;
 import com.jose.tfg.service.UsuarioService;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.textfield.EmailField;
 import org.springframework.security.core.context.SecurityContextHolder;
 import com.jose.tfg.layout.MainLayout;
-
-
+import com.jose.tfg.security.SecurityUserDetails;
+import com.jose.tfg.view.componentes.BloquesVista;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.Span;
 
 
 @Route(value= "editar-perfil", layout = MainLayout.class)
@@ -29,13 +28,15 @@ public class EditarPerfilView extends VerticalLayout {
 
     public EditarPerfilView(VerificacionService verificacionService, UsuarioService usuarioService) {
 
-        setSpacing(true);
+        addClassName("isla-pagina");
+        setSpacing(false);
 
 
-        setPadding(true);
+        setPadding(false);
+        setWidthFull();
 
         var detalles =(SecurityUserDetails) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-        
+
         var usuario=detalles.getUsuario();
 
         var campoNombre=new TextField("Nombre");
@@ -56,17 +57,25 @@ public class EditarPerfilView extends VerticalLayout {
 
 
         campoNombre.setValue(usuario.getNombre() != null ? usuario.getNombre() : "");
-        
+
         campoDireccion.setValue(usuario.getDireccion() != null ? usuario.getDireccion() : "");
-        
-        
+
+
         campoEmail.setValue(usuario.getEmail());
 
         campoNombre.setMaxLength(80);
         campoDireccion.setMaxLength(180);
 
+        campoNombre.setWidthFull();
+        campoDireccion.setWidthFull();
+        campoEmail.setWidthFull();
+        campoClaveActual.setWidthFull();
+        campoNuevaClave.setWidthFull();
+        campoRepetirClave.setWidthFull();
 
-        var botonNombre = new Button("Guardar nombre", e -> {
+
+        var botonNombre = BloquesVista.botonPrincipal("Guardar nombre");
+        botonNombre.addClickListener(e -> {
             try {
                 usuarioService.actualizarNombre(usuario, campoNombre.getValue());
                 Notification.show("Nombre actualizado",2500, Notification.Position.MIDDLE);
@@ -78,7 +87,8 @@ public class EditarPerfilView extends VerticalLayout {
 
 
 
-        var botonDireccion = new Button("Guardar dirección", e -> {
+        var botonDireccion = BloquesVista.botonPrincipal("Guardar dirección");
+        botonDireccion.addClickListener(e -> {
             try {
                 usuarioService.actualizarDireccion(usuario, campoDireccion.getValue());
                 Notification.show("Dirección actualizada", 2500, Notification.Position.MIDDLE);
@@ -88,7 +98,8 @@ public class EditarPerfilView extends VerticalLayout {
             }
         });
 
-        var botonCorreo = new Button("Cambiar correo", e -> {
+        var botonCorreo = BloquesVista.botonPrincipal("Cambiar correo");
+        botonCorreo.addClickListener(e -> {
             var nuevoCorreo=campoEmail.getValue().trim();
 
             if (nuevoCorreo.equals(usuario.getEmail())) {
@@ -102,7 +113,8 @@ public class EditarPerfilView extends VerticalLayout {
 
 
 
-        var botonClave= new Button("Cambiar contraseña", e -> {
+        var botonClave= BloquesVista.botonPrincipal("Cambiar contraseña");
+        botonClave.addClickListener(e -> {
 
             var actual =campoClaveActual.getValue().trim();
 
@@ -111,11 +123,10 @@ public class EditarPerfilView extends VerticalLayout {
 
             var repetir=campoRepetirClave.getValue().trim();
 
-            if (actual.isBlank() || nueva.isBlank() || repetir.isBlank()) 
-            {
+            if (actual.isBlank() || nueva.isBlank() || repetir.isBlank()){
 
                 Notification.show("Completa todos los campos", 3000, Notification.Position.MIDDLE);
-                
+
                 return;
 
             }
@@ -137,7 +148,7 @@ public class EditarPerfilView extends VerticalLayout {
             if (!nueva.equals(repetir)) {
 
                 Notification.show("La nueva contraseña no coincide",3000,Notification.Position.MIDDLE);
-                
+
                 return;
 
             }
@@ -146,15 +157,64 @@ public class EditarPerfilView extends VerticalLayout {
             getUI().ifPresent(ui -> ui.navigate("confirmar-cambio"));
         });
 
-        var botonCancelar=new Button("Volver al perfil", e -> getUI().ifPresent(ui -> ui.navigate("perfil")));
+        var botonCancelar=BloquesVista.botonSecundario("Volver al perfil");
+        botonCancelar.addClickListener(e -> getUI().ifPresent(ui -> ui.navigate("perfil")));
 
         add(
-                new H2("Editar perfil"), new Paragraph("Modificar nombre"),
-                campoNombre, botonNombre, new Paragraph("Modificar dirección"),
-                campoDireccion,botonDireccion,
-                new Paragraph("Modificar correo"),campoEmail,
-                botonCorreo,new Paragraph("Modificar contraseña"),campoClaveActual,
-                campoNuevaClave,campoRepetirClave, botonClave, botonCancelar
+                BloquesVista.titulo("Editar perfil"),
+                BloquesVista.subtitulo("Actualiza los datos de tu cuenta. Los cambios sensibles requieren verificación por correo.")
         );
+
+        Div layout =new Div();
+        layout.addClassName("editar-perfil-layout");
+
+        Div datosBasicos =crearPanel("Datos personales", "Estos cambios se guardan directamente en tu perfil.");
+        datosBasicos.add(campoNombre,botonNombre,campoDireccion,botonDireccion);
+
+        Div seguridad =crearPanel("Seguridad y acceso", "Para cambiar el correo o la contraseña se enviará un código de verificación.");
+        seguridad.add(campoEmail,botonCorreo,campoClaveActual,campoNuevaClave,campoRepetirClave,botonClave);
+
+        Div ayuda =new Div();
+        ayuda.addClassName("perfil-panel");
+
+        Div tituloAyuda =new Div();
+        tituloAyuda.addClassName("perfil-panel-titulo");
+        tituloAyuda.setText("Consejos");
+
+        ayuda.add(tituloAyuda);
+        ayuda.add(consejo("Usa una dirección completa para que el envío pueda generarse sin errores."));
+        ayuda.add(consejo("Si cambias el correo, el código se enviará al correo nuevo."));
+        ayuda.add(consejo("La contraseña nueva debe tener al menos 6 caracteres."));
+        ayuda.add(botonCancelar);
+
+        layout.add(datosBasicos,seguridad,ayuda);
+
+        add(layout);
+    }
+
+    private Div crearPanel(String titulo,String texto) {
+
+        Div panel =new Div();
+        panel.addClassName("perfil-panel");
+
+        Div tituloPanel =new Div();
+        tituloPanel.addClassName("perfil-panel-titulo");
+        tituloPanel.setText(titulo);
+
+        Span descripcion =new Span(texto);
+        descripcion.addClassName("editar-perfil-texto");
+
+        panel.add(tituloPanel,descripcion);
+
+        return panel;
+    }
+
+    private Div consejo(String texto) {
+
+        Div fila =new Div();
+        fila.addClassName("editar-perfil-consejo");
+        fila.setText(texto);
+
+        return fila;
     }
 }
