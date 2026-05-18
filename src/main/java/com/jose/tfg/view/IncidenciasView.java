@@ -11,7 +11,6 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
@@ -23,8 +22,8 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.RolesAllowed;
 import org.springframework.security.core.context.SecurityContextHolder;
-
-
+import com.jose.tfg.view.componentes.BloquesVista;
+import com.vaadin.flow.component.html.Div;
 
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -48,9 +47,10 @@ public class IncidenciasView extends VerticalLayout implements BeforeEnterObserv
     public IncidenciasView(IncidenciaService incidenciaService) 
     {
         this.incidenciaService =incidenciaService;
-        setPadding(true);
-        setSpacing(true);
+        setPadding(false);
+        setSpacing(false);
         setWidthFull();
+        addClassName("isla-pagina");
     }
 
 
@@ -76,24 +76,28 @@ public class IncidenciasView extends VerticalLayout implements BeforeEnterObserv
         final Long pedidoFiltro = pedidoFiltroTmp;
 
         String textoTitulo;
+        
+        String textoAyuda;
         if (pedidoFiltro != null && pedidoFiltro > 0) {
             textoTitulo ="Incidencias del pedido #" + pedidoFiltro;
+            textoAyuda ="Consulta las incidencias abiertas sobre este pedido y accede al pedido para continuar la conversación.";
         } else {
             textoTitulo = yo.getRol() == Rol.CLIENTE ? "Mis incidencias" : "Gestión de incidencias";
+            textoAyuda = yo.getRol() == Rol.CLIENTE
+                    ? "Aquí puedes revisar las incidencias que has abierto en tus pedidos."
+                    : "Revisa las incidencias de los clientes y actualiza su estado cuando corresponda.";
         }
 
-
-
-        H2 titulo =new H2(textoTitulo);
 
 
         Grid<Incidencia> grid= new Grid<>(Incidencia.class, false);
         grid.addColumn(Incidencia::getId).setHeader("#").setAutoWidth(true).setFlexGrow(0);
         grid.addColumn(i -> i.getPedido() != null ? i.getPedido().getId() : null).setHeader("Pedido").setAutoWidth(true);
-        grid.addColumn(i -> i.getTipo() != null ? i.getTipo().name() : "-").setHeader("Tipo").setAutoWidth(true);
-        grid.addColumn(i -> i.getEstado() != null ? i.getEstado().name() : "-").setHeader("Estado").setAutoWidth(true);
+        grid.addColumn(i -> textoTipo(i)).setHeader("Tipo").setAutoWidth(true);
+        grid.addColumn(i -> textoEstado(i.getEstado())).setHeader("Estado").setAutoWidth(true);
         grid.addColumn(i -> i.getCreadoEn() != null ? i.getCreadoEn().format(fmt) : "-").setHeader("Creada").setAutoWidth(true);
         grid.addColumn(i -> i.getMotivo() != null ? i.getMotivo() : "-").setHeader("Motivo").setFlexGrow(1);
+        grid.addClassName("tabla-incidencias");
 
 
 
@@ -102,6 +106,8 @@ public class IncidenciasView extends VerticalLayout implements BeforeEnterObserv
 
         panel.setPadding(false);
         panel.setSpacing(true);
+        panel.addClassName("incidencia-panel-detalle");
+        panel.add(avisoSeleccion());
 
         grid.addSelectionListener(ev -> {
 
@@ -109,6 +115,8 @@ public class IncidenciasView extends VerticalLayout implements BeforeEnterObserv
             Incidencia inc =ev.getFirstSelectedItem().orElse(null);
             if (inc != null) {
                 panel.add(bloqueDetalle(inc, yo));
+            } else {
+                panel.add(avisoSeleccion());
             }
         });
 
@@ -123,8 +131,8 @@ public class IncidenciasView extends VerticalLayout implements BeforeEnterObserv
         } catch (Exception ex) 
         {
             Span s = new Span("No se pudieron cargar las incidencias: " + ex.getMessage());
-            s.getStyle().set("color","crimson");
-            add(titulo, s);
+            s.addClassName("mensaje-error-vista");
+            add(BloquesVista.titulo(textoTitulo), s);
 
             return;
         }
@@ -132,27 +140,49 @@ public class IncidenciasView extends VerticalLayout implements BeforeEnterObserv
 
 
         grid.setItems(lista);
-        grid.setWidth("760px");
+        grid.setWidthFull();
+
+        Button volverPedido = null;
+        if (pedidoFiltro != null && pedidoFiltro > 0) {
+            volverPedido = BloquesVista.botonSecundario("Volver al pedido");
+            volverPedido.addClickListener(e -> UI.getCurrent().navigate("pedido/" + pedidoFiltro));
+        }
+
+        Button ayudaChat = BloquesVista.botonSecundario("Ir a ayuda");
+        ayudaChat.addClickListener(e -> UI.getCurrent().navigate("ayuda"));
+
+        HorizontalLayout accionesCabecera = new HorizontalLayout();
+        accionesCabecera.setPadding(false);
+        accionesCabecera.setSpacing(true);
+        accionesCabecera.addClassName("incidencias-acciones-cabecera");
+        if (volverPedido != null) {
+            accionesCabecera.add(volverPedido);
+        }
+        accionesCabecera.add(ayudaChat);
+
+        Div cabecera = new Div();
+        cabecera.addClassName("incidencias-cabecera");
+
+        cabecera.add(BloquesVista.titulo(textoTitulo), BloquesVista.subtitulo(textoAyuda));
+        cabecera.add(accionesCabecera);
+
+        if (lista.isEmpty()) {
+            Div vacio =new Div();
+            vacio.addClassName("incidencias-vacio");
+            vacio.add(new Span(pedidoFiltro != null && pedidoFiltro > 0
+                    ? "Este pedido no tiene incidencias registradas."
+                    : "Todavía no hay incidencias para mostrar."));
+            add(cabecera,vacio);
+            return;
+        }
 
         HorizontalLayout fila= new HorizontalLayout(grid, panel);
         fila.setWidthFull();
         fila.setAlignItems(Alignment.START);
         fila.setSpacing(true);
+        fila.addClassName("incidencias-layout");
 
-        if (pedidoFiltro != null && pedidoFiltro > 0) {
-            Button volverPedido = new Button("Volver al pedido", e ->
-                    UI.getCurrent().navigate("pedido/" + pedidoFiltro));
-
-            if (lista.isEmpty()) {
-                add(titulo, new Span("Este pedido no tiene incidencias."), volverPedido);
-                return;
-            }
-
-            add(titulo, fila,volverPedido);
-            return;
-        }
-
-        add(titulo,fila);
+        add(cabecera,fila);
     }
 
 
@@ -160,33 +190,40 @@ public class IncidenciasView extends VerticalLayout implements BeforeEnterObserv
     private VerticalLayout bloqueDetalle(Incidencia inc, Usuario yo) {
         VerticalLayout box= new VerticalLayout();
         box.setSpacing(true);
-        box.setPadding(true);
-        box.getStyle()
-                .set("border", "1px solid var(--lumo-contrast-10pct)")
-                .set("border-radius", "10px");
+        box.setPadding(false);
+        box.addClassName("incidencia-detalle-card");
 
-        box.add(
-                new Span("Incidencia #" + inc.getId()),
-                new Span("Pedido: #" + (inc.getPedido() != null ? inc.getPedido().getId() : "-")),
-                new Span("Tipo: " + (inc.getTipo() != null ? inc.getTipo().name() : "-")),
-                new Span("Estado actual: " + (inc.getEstado() != null ? inc.getEstado().name() : "-")),
-                new Span("Fecha: " + (inc.getCreadoEn() != null ? inc.getCreadoEn().format(fmt) : "-")),
-                new Span("Motivo: " + (inc.getMotivo() != null ? inc.getMotivo() : "-"))
+        Div arriba= new Div();
+        arriba.addClassName("incidencia-detalle-arriba");
+
+
+
+        Span titulo = new Span("Incidencia #" + inc.getId());
+        titulo.addClassName("incidencia-detalle-titulo");
+
+        Span estado = BloquesVista.estado(textoEstado(inc.getEstado()), tipoChipEstado(inc.getEstado()));
+        arriba.add(titulo,estado);
+
+        Div datos = new Div();
+        datos.addClassName("incidencia-datos");
+        datos.add(
+                dato("Pedido", "#" + (inc.getPedido() != null ? inc.getPedido().getId() : "-")),
+                dato("Tipo", textoTipo(inc)),
+                dato("Fecha", inc.getCreadoEn() != null ? inc.getCreadoEn().format(fmt) : "-"),
+                dato("Motivo", inc.getMotivo() != null ? inc.getMotivo() : "-")
         );
 
 
-
-        Span notaChat= new Span("La comunicación de est incidencia se hace en el chat del pedido.");
-        notaChat.getStyle()
-                .set("font-size", "0.92rem")
-                .set("opacity", "0.8");
+        Span notaChat= new Span("La comunicación de esta incidencia se hace desde el chat del pedido.");
+        notaChat.addClassName("incidencia-nota");
 
         Long pedidoIdTmp =inc.getPedido() != null ? inc.getPedido().getId() : null;
 
         final Long pedidoId = pedidoIdTmp;
 
 
-        Button verPedido= new Button("Ver pedido", e -> {
+        Button verPedido= BloquesVista.botonPrincipal("Ver pedido");
+        verPedido.addClickListener(e -> {
             if (pedidoId != null) {
                 UI.getCurrent().navigate("pedido/" + pedidoId);
             }
@@ -194,7 +231,8 @@ public class IncidenciasView extends VerticalLayout implements BeforeEnterObserv
 
 
 
-        Button irChatPedido=new Button("Ir al chat del pedido", e -> {
+        Button irChatPedido=BloquesVista.botonSecundario("Ir al chat del pedido");
+        irChatPedido.addClickListener(e -> {
             if (pedidoId != null) {
                 UI.getCurrent().navigate("pedido/" + pedidoId);
             }
@@ -207,8 +245,9 @@ public class IncidenciasView extends VerticalLayout implements BeforeEnterObserv
 
         filaBotones.setPadding(false);
         filaBotones.setAlignItems(FlexComponent.Alignment.CENTER);
+        filaBotones.addClassName("incidencia-acciones");
 
-        box.add(notaChat, filaBotones);
+        box.add(arriba, datos, notaChat, filaBotones);
 
         if (yo.getRol() != Rol.CLIENTE) {
 
@@ -217,7 +256,8 @@ public class IncidenciasView extends VerticalLayout implements BeforeEnterObserv
             combo.setValue(inc.getEstado());
             combo.setWidth("240px");
 
-            Button guardar= new Button("Guardar estado", e -> {
+            Button guardar= BloquesVista.botonPrincipal("Guardar estado");
+            guardar.addClickListener(e -> {
                 try {
                     incidenciaService.cambiarEstado(inc.getId(), combo.getValue(), yo);
                     Notification.show("Estado actualizado.", 2500, Notification.Position.TOP_CENTER);
@@ -227,12 +267,56 @@ public class IncidenciasView extends VerticalLayout implements BeforeEnterObserv
                 }
             });
 
-            box.add(combo, guardar);
+            HorizontalLayout gestion = new HorizontalLayout(combo, guardar);
+            gestion.setAlignItems(FlexComponent.Alignment.END);
+            gestion.setPadding(false);
+            gestion.setSpacing(true);
+            gestion.addClassName("incidencia-gestion");
+
+            box.add(gestion);
         }
 
 
         return box;
     }
+
+
+    private Div avisoSeleccion() {
+        Div aviso =new Div();
+        aviso.addClassName("incidencia-seleccion-vacia");
+        aviso.add(new Span("Selecciona una incidencia para ver el detalle."));
+        return aviso;
+    }
+
+
+    private Div dato(String etiqueta,String valor) {
+        Div caja= new Div();
+        caja.addClassName("incidencia-dato");
+
+        Span t =new Span(etiqueta);
+        Span v =new Span(valor != null ? valor : "-");
+
+        caja.add(t,v);
+        return caja;
+    }
+
+
+    private String textoTipo(Incidencia inc) {
+        if (inc == null || inc.getTipo() == null) return "-";
+        return inc.getTipo().name().replace("_", " ");
+    }
+
+    private String textoEstado(EstadoIncidencia estado) {
+        if (estado == null) return "-";
+        return estado.name().replace("_", " ");
+    }
+
+    private String tipoChipEstado(EstadoIncidencia estado) {
+        if (estado == EstadoIncidencia.CERRADA) return "bien";
+        if (estado == EstadoIncidencia.EN_PROCESO) return "aviso";
+        return "info";
+    }
+
 
     private Usuario usuarioActual() {
 
