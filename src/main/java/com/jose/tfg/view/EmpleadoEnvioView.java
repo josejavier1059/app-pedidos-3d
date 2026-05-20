@@ -12,7 +12,6 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.html.Anchor;
-import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -24,6 +23,8 @@ import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
+import com.jose.tfg.view.componentes.BloquesVista;
+import com.vaadin.flow.component.html.Div;
 import jakarta.annotation.security.RolesAllowed;
 import org.springframework.security.core.context.SecurityContextHolder;
 import java.util.List;
@@ -46,8 +47,10 @@ public class EmpleadoEnvioView extends VerticalLayout implements BeforeEnterObse
 
         this.envioDemoService=envioDemoService;
 
-        setPadding(true);
-        setSpacing(true);
+        addClassName("isla-pagina");
+        setPadding(false);
+        setSpacing(false);
+        setWidthFull();
     }
 
 
@@ -60,7 +63,7 @@ public class EmpleadoEnvioView extends VerticalLayout implements BeforeEnterObse
 
         Long pedidoId= event.getRouteParameters().get("id").map(Long::valueOf).orElse(null);
         if (pedidoId == null) {
-            add(new Span("Falta id de pedido"));
+            add(BloquesVista.estado("Falta id de pedido", "error"));
             return;
         }
 
@@ -70,9 +73,8 @@ public class EmpleadoEnvioView extends VerticalLayout implements BeforeEnterObse
 
         if (p == null) {
 
-            Span s=new Span("No tienes permiso (o no existe).");
-            s.getStyle().set("color", "crimson");
-            add(s);
+            add(BloquesVista.titulo("Envío del pedido"),
+                    BloquesVista.estado("No tienes el permiso o el pedido no existe.", "error"));
             return;
 
         }
@@ -84,15 +86,18 @@ public class EmpleadoEnvioView extends VerticalLayout implements BeforeEnterObse
 
         if (!puedo) {
 
-            Span s = new Span("Este pedido no está asignado a ti");
-            s.getStyle().set("color","crimson");
-            add(s);
+            add(BloquesVista.titulo("Envío del pedido #" + p.getId()),
+                    BloquesVista.estado("Este pedido no está asignado a ti", "error"),
+                    volverPedido(p));
             return;
 
         }
 
 
-        H2 t= new H2("Envío del pedido #" + p.getId());
+        add(
+                BloquesVista.titulo("Envío del pedido #" + p.getId()),
+                BloquesVista.subtitulo("Prepara los datos de entrega, consulta tarifas y genera la etiqueta de envío en modo demo/test.")
+        );
 
 
         EtiquetaEnvio actual =envioDemoService.etiquetaDePedidoSiPermite(yo, p.getId());
@@ -108,6 +113,7 @@ public class EmpleadoEnvioView extends VerticalLayout implements BeforeEnterObse
         TextArea direccion = new TextArea("Dirección entrega");
         direccion.setWidthFull();
         direccion.setValue(v(actual.getDireccionEntrega()));
+        direccion.setMinHeight("120px");
 
         TextField cp = new TextField("Código postal");
         cp.setWidth("220px");
@@ -127,6 +133,7 @@ public class EmpleadoEnvioView extends VerticalLayout implements BeforeEnterObse
 
         HorizontalLayout fila1 = new HorizontalLayout(cp, ciudad, provincia);
         fila1.setSpacing(true);
+        fila1.addClassName("envio-fila-form");
 
         NumberField peso = new NumberField("Peso (kg)");
         peso.setStep(0.1);
@@ -153,16 +160,10 @@ public class EmpleadoEnvioView extends VerticalLayout implements BeforeEnterObse
 
         HorizontalLayout fila2 = new HorizontalLayout(peso,largo, ancho, alto);
         fila2.setSpacing(true);
+        fila2.addClassName("envio-fila-form");
 
 
-        Span estado = new Span();
-        if (actual.getUrlPdf() == null || actual.getUrlPdf().isBlank()) {
-            estado.setText("Aún no hay etiqueta generada.");
-        } else {
-            estado.setText("Etiqueta creada (test=" + actual.isModoTest() + ")"
-                    + (actual.getCodigoSeguimiento() != null ? " | Tracking: " + actual.getCodigoSeguimiento() : ""));
-        }
-        estado.getStyle().set("opacity","0.85");
+        Span estado = estadoEtiqueta(actual);
 
 
 
@@ -173,9 +174,10 @@ public class EmpleadoEnvioView extends VerticalLayout implements BeforeEnterObse
         tarifas.setPlaceholder("Pulsa 'Buscar tarifas' para cargar opciones");
 
         Span infoTarifas = new Span();
-        infoTarifas.getStyle().set("opacity", "0.8");
+        infoTarifas.addClassName("envio-ayuda");
 
-        Button guardar =new Button("Guardar datos", e -> {
+        Button guardar =BloquesVista.botonSecundario("Guardar datos");
+        guardar.addClickListener(e -> {
             try {
 
                 EtiquetaEnvio datos =leerDatosFormulario(nombre, direccion, cp, ciudad, provincia, peso, largo, ancho, alto);
@@ -188,7 +190,8 @@ public class EmpleadoEnvioView extends VerticalLayout implements BeforeEnterObse
         });
 
 
-        Button buscarTarifas =new Button("Buscar tarifas", e -> {
+        Button buscarTarifas = BloquesVista.botonSecundario("Buscar tarifas");
+        buscarTarifas.addClickListener(e -> {
             try {
                 EtiquetaEnvio datos = leerDatosFormulario(nombre, direccion, cp, ciudad, provincia, peso, largo, ancho, alto);
                 List<ShippoRateInfo> lista = envioDemoService.buscarTarifas(yo, p.getId(), datos);
@@ -214,7 +217,8 @@ public class EmpleadoEnvioView extends VerticalLayout implements BeforeEnterObse
 
 
 
-        Button generar= new Button("Generar etiqueta con la tarifa elegida", e -> {
+        Button generar= BloquesVista.botonPrincipal("Generar etiqueta con la tarifa elegida");
+        generar.addClickListener(e -> {
 
             try {
                 ShippoRateInfo seleccionada = tarifas.getValue();
@@ -238,6 +242,7 @@ public class EmpleadoEnvioView extends VerticalLayout implements BeforeEnterObse
 
         HorizontalLayout acciones =new HorizontalLayout(guardar, buscarTarifas, generar);
         acciones.setSpacing(true);
+        acciones.addClassName("envio-acciones");
 
         Anchor abrir = null;
 
@@ -247,24 +252,109 @@ public class EmpleadoEnvioView extends VerticalLayout implements BeforeEnterObse
 
             abrir = new Anchor(rec.getUrlPdf(), "Abrir etiqueta");
             abrir.setTarget("_blank");
-
-            Span tip = new Span("La etiqueta se abre en una pestaña nueva.");
-
-            tip.getStyle().set("opacity", "0.75");
-            add(tip);
+            abrir.addClassName("envio-link-etiqueta");
 
         }
 
-        Button verSeguimiento = new Button("Ver seguimiento", e -> UI.getCurrent().navigate("pedido/" + p.getId() + "/localizar"));
-        Button volver = new Button("Volver al pedido", e -> UI.getCurrent().navigate("pedido/" + p.getId()));
+        Button verSeguimiento = BloquesVista.botonSecundario("Ver seguimiento");
+        verSeguimiento.addClickListener(e -> UI.getCurrent().navigate("pedido/" + p.getId() + "/localizar"));
 
-        add(t, nombre, direccion, fila1, fila2, estado, tarifas, infoTarifas, acciones);
+        Button volver = volverPedido(p);
 
-        if (abrir != null) add(new HorizontalLayout(abrir, verSeguimiento));
-        else add(verSeguimiento);
+        Div panelDireccion= panel("Datos del destinatario", "Estos datos se guardan como borrador antes de consultar tarifas.", nombre,direccion,fila1);
+        
+        Div panelPaquete = panel("Paquete", "Introduce peso y dimensiones en kg y cm. Son los datos que se enviarán a Shippo.", fila2);
+        Div panelTarifas = panel("Etiqueta y tarifas", "Primero guarda o revisa los datos, después busca tarifas y genera la etiqueta.", estado, tarifas, infoTarifas, acciones);
 
-        add(volver);
+        Div resumen = resumen(actual, p);
+
+        Div layout = new Div();
+        layout.addClassName("envio-layout");
+        layout.add(panelDireccion, panelPaquete, panelTarifas, resumen);
+
+        add(layout);
+
+        Div accionesFinales = new Div();
+        accionesFinales.addClassName("envio-acciones-finales");
+
+        if (abrir !=null) accionesFinales.add(abrir);
+        accionesFinales.add(verSeguimiento, volver);
+
+
+        add(accionesFinales);
     }
+
+
+    private Div panel(String titulo,String texto, com.vaadin.flow.component.Component... contenido) {
+        Div panel =BloquesVista.tarjetaConContenido(titulo,texto,contenido);
+        panel.addClassName("envio-panel");
+        return panel;
+    }
+
+
+    private Span estadoEtiqueta(EtiquetaEnvio actual) {
+        if (actual.getUrlPdf() == null || actual.getUrlPdf().isBlank()) {
+            return BloquesVista.estado("Aún no hay etiqueta generada", "aviso");
+        }
+
+        String texto = "Etiqueta creada";
+        if (actual.getCodigoSeguimiento() != null && !actual.getCodigoSeguimiento().isBlank()) {
+            texto += "  Tracking: " + actual.getCodigoSeguimiento();
+        }
+
+        return BloquesVista.estado(texto + "  test=" + actual.isModoTest(), "bien");
+    }
+
+
+    private Div resumen(EtiquetaEnvio e,Pedido p) {
+        Div panel= new Div();
+        panel.addClassName("envio-resumen");
+
+        Div titulo = new Div();
+        titulo.setText("Resumen del envío");
+        titulo.addClassName("envio-resumen-titulo");
+
+        panel.add(titulo);
+        panel.add(linea("Pedido", "#" + p.getId()));
+
+        panel.add(linea("Destinatario", texto(e.getNombreDestinatario())));
+        panel.add(linea("Ciudad", texto(e.getCiudad())));
+        panel.add(linea("Provincia", texto(e.getProvincia())));
+        panel.add(linea("Seguimiento", texto(e.getCodigoSeguimiento())));
+
+        Span nota= new Span("La etiqueta generada queda asociada al pedido y el cliente podrá consultar el seguimiento desde su detalle.");
+        nota.addClassName("envio-nota");
+        panel.add(nota);
+
+        return panel;
+    }
+
+
+    private Div linea(String etiqueta,String valor) {
+
+        Div fila =new Div();
+
+        fila.addClassName("envio-resumen-linea");
+
+        Span e= new Span(etiqueta);
+        e.addClassName("envio-resumen-etiqueta");
+
+        Span v =new Span(valor);
+
+    
+        v.addClassName("envio-resumen-valor");
+
+        fila.add(e,v);
+        return fila;
+    }
+
+
+    private Button volverPedido(Pedido p) {
+        Button volver = BloquesVista.botonSecundario("Volver al pedido");
+        volver.addClickListener(e -> UI.getCurrent().navigate("pedido/" + p.getId()));
+        return volver;
+    }
+
 
     private EtiquetaEnvio leerDatosFormulario(TextField nombre,TextArea direccion,
                                               TextField cp,TextField ciudad,TextField provincia,
@@ -291,6 +381,10 @@ public class EmpleadoEnvioView extends VerticalLayout implements BeforeEnterObse
 
     private String v(String s) {
         return s == null ? "" : s;
+    }
+
+    private String texto(String s) {
+        return s == null || s.isBlank() ? "-" : s;
     }
 
 

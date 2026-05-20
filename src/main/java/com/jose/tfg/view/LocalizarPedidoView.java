@@ -7,10 +7,12 @@ import com.jose.tfg.security.SecurityUserDetails;
 import com.jose.tfg.service.EnvioDemoService;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.IFrame;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.button.Button;
+import com.jose.tfg.view.componentes.BloquesVista;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.router.*;
 import jakarta.annotation.security.RolesAllowed;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -33,9 +35,11 @@ public class LocalizarPedidoView extends VerticalLayout implements BeforeEnterOb
     public LocalizarPedidoView(EnvioDemoService envioDemoService) {
 
         this.envioDemoService =envioDemoService;
-        setPadding(true);
+        addClassName("isla-pagina");
+        setPadding(false);
 
-        setSpacing(true);
+        setSpacing(false);
+        setWidthFull();
     }
 
 
@@ -47,7 +51,7 @@ public class LocalizarPedidoView extends VerticalLayout implements BeforeEnterOb
 
         Long pedidoId = event.getRouteParameters().get("id").map(Long::valueOf).orElse(null);
         if (pedidoId == null) {
-            add(new Span("Falta id de pedido."));
+            add(BloquesVista.estado("Falta el id de pedido.", "error"));
             return;
         }
 
@@ -55,35 +59,46 @@ public class LocalizarPedidoView extends VerticalLayout implements BeforeEnterOb
 
         List<TrackingCheckpoint> cps= envioDemoService.checkpointsSiPermite(yo, pedidoId);
 
-        H2 t = new H2("Seguimiento del pedido #" + pedidoId);
+        add(
+                BloquesVista.titulo("Seguimiento del pedido #" + pedidoId),
+                BloquesVista.subtitulo("Consulta el último punto conocido del envío y el historial de movimientos registrados.")
+        );
 
 
 
         if (cps.isEmpty()) {
-            Span s = new Span("Aún no hay seguimiento (o no tienes permiso)");
-            s.getStyle().set("opacity","0.85");
-            add(t, s, new com.vaadin.flow.component.button.Button("Volver", e -> UI.getCurrent().navigate("pedido/" + pedidoId)));
+            Div vacio = new Div();
+            vacio.addClassName("tracking-vacio");
+
+            vacio.add(
+                    BloquesVista.estado("Sin seguimiento disponible", "aviso"),
+                    new Span("Aún no hay seguimiento para este pedido, o no tienes permiso para verlo.")
+            );
+
+            add(vacio, volverPedido(pedidoId));
             return;
         }
 
 
 
         TrackingCheckpoint ultimo= cps.get(cps.size() - 1);
-        Span info = new Span("Última actualización: " + (ultimo.getFecha() != null ? ultimo.getFecha().format(fmt) : "-")
-                + " | " + (ultimo.getTitulo() != null ? ultimo.getTitulo() : "—"));
+
+        Div resumen = crearResumen(ultimo, cps.size());
 
         IFrame mapa =new IFrame();
         mapa.setWidth("100%");
         mapa.setHeight("420px");
+        mapa.addClassName("tracking-mapa");
         actualizarMapa(mapa,ultimo);
 
 
 
         Grid<TrackingCheckpoint> grid= new Grid<>(TrackingCheckpoint.class, false);
+        grid.addClassName("tracking-grid");
         grid.addColumn(c -> c.getFecha() != null ? c.getFecha().format(fmt) : "-").setHeader("Fecha").setAutoWidth(true);
         grid.addColumn(TrackingCheckpoint::getTitulo).setHeader("Estado").setAutoWidth(true);
-        grid.addColumn(TrackingCheckpoint::getCiudadQuery).setHeader("Ciudad").setAutoWidth(true);
-        grid.addColumn(TrackingCheckpoint::getDetalle).setHeader("Detalle").setFlexGrow(1);
+        grid.addColumn(c -> texto(c.getCiudadQuery())).setHeader("Ciudad").setAutoWidth(true);
+        grid.addColumn(c -> texto(c.getDetalle())).setHeader("Detalle").setFlexGrow(1);
 
         grid.setItems(cps);
 
@@ -92,11 +107,65 @@ public class LocalizarPedidoView extends VerticalLayout implements BeforeEnterOb
             if (sel != null) actualizarMapa(mapa, sel);
         });
 
+        Div panelMapa = BloquesVista.tarjetaConContenido("Mapa", "Selecciona una fila del historial para mover el mapa a ese punto.", mapa);
+        panelMapa.addClassName("tracking-panel");
 
-        add(t, info, mapa, grid,new com.vaadin.flow.component.button.Button("Volver", e -> UI.getCurrent().navigate("pedido/" + pedidoId)));
+        Div panelHistorial = BloquesVista.tarjetaConContenido("Historial del envío", "Movimientos registrados para el pedido.", grid);
+        
+        panelHistorial.addClassName("tracking-panel");
+
+        Div layout = new Div();
+        layout.addClassName("tracking-layout");
+        layout.add(resumen, panelMapa, panelHistorial);
+
+        add(layout, volverPedido(pedidoId));
 
     }
 
+
+    private Div crearResumen(TrackingCheckpoint ultimo,int total) {
+        Div panel =new Div();
+        panel.addClassName("tracking-resumen");
+
+        panel.add(BloquesVista.estado("Última actualización", "info"));
+
+        Span titulo =new Span(texto(ultimo.getTitulo()));
+        titulo.addClassName("tracking-resumen-titulo");
+
+        Span fecha = new Span(ultimo.getFecha() != null ? ultimo.getFecha().format(fmt) : "Fecha no disponible");
+        fecha.addClassName("tracking-resumen-fecha");
+
+        Span detalle = new Span(texto(ultimo.getDetalle()));
+        detalle.addClassName("tracking-resumen-detalle");
+
+        panel.add(titulo, fecha, detalle);
+        panel.add(linea("Ciudad", texto(ultimo.getCiudadQuery())));
+        panel.add(linea("Puntos registrados", String.valueOf(total)));
+
+        return panel;
+    }
+
+
+    private Div linea(String etiqueta,String valor) {
+        Div fila = new Div();
+        fila.addClassName("tracking-linea");
+
+        Span e =new Span(etiqueta);
+        e.addClassName("tracking-linea-etiqueta");
+
+        Span v= new Span(valor);
+        v.addClassName("tracking-linea-valor");
+
+        fila.add(e,v);
+        return fila;
+    }
+
+
+    private Button volverPedido(Long pedidoId) {
+        Button volver = BloquesVista.botonSecundario("Volver al pedido");
+        volver.addClickListener(e -> UI.getCurrent().navigate("pedido/" + pedidoId));
+        return volver;
+    }
 
 
     private void actualizarMapa(IFrame mapa,TrackingCheckpoint c) {
@@ -120,6 +189,10 @@ public class LocalizarPedidoView extends VerticalLayout implements BeforeEnterOb
 
         mapa.setSrc(src);
 
+    }
+
+    private String texto(String s) {
+        return s == null || s.isBlank() ? "-" : s;
     }
 
     private Usuario usuarioActual() {
