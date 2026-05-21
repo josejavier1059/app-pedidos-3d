@@ -1,6 +1,5 @@
 package com.jose.tfg.view;
 
-import com.jose.tfg.layout.MainLayout;
 import com.jose.tfg.model.Modelo3d;
 import com.jose.tfg.model.VisibilidadModelo;
 import com.jose.tfg.repository.Modelo3dRepository;
@@ -16,23 +15,25 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
-import jakarta.annotation.security.RolesAllowed;
+import com.jose.tfg.service.StorageService;
+import com.jose.tfg.view.componentes.BloquesVista;
+import com.jose.tfg.view.componentes.PiePagina;
+import com.vaadin.flow.component.html.H1;
+import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.server.auth.AnonymousAllowed;
+import com.jose.tfg.security.SecurityUserDetails;
+import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-import com.jose.tfg.service.StorageService;
-import java.nio.file.Files;
-import java.nio.file.Path;
 
-
-import com.jose.tfg.view.componentes.BloquesVista;
-
-
-@Route(value="catalogo", layout= MainLayout.class)
-@PageTitle("Catálogo público")
-@RolesAllowed({"CLIENTE","EMPLEADO","ADMINISTRADOR"})
+@Route("catalogo")
+@PageTitle("Catálogo | Isla3dLab")
+@AnonymousAllowed
 public class CatalogoPublicoView extends VerticalLayout {
 
     private final Modelo3dRepository repo;
@@ -56,20 +57,86 @@ public class CatalogoPublicoView extends VerticalLayout {
     public CatalogoPublicoView(Modelo3dRepository repo, StorageService storage) {
         this.repo =repo;
         this.storage = storage;
-        addClassName("isla-pagina");
+
+        addClassName("catalogo-pagina");
         setPadding(false);
         setSpacing(false);
         setWidthFull();
-        add(
-                BloquesVista.titulo("Catálogo público"),
-                BloquesVista.subtitulo("Explora modelos disponibles y entra en el detalle para configurar la impresión.")
-        );
+
+        add(crearBarraPublica(),crearHeroCatalogo());
         construirFiltros();
         construirContenedor();
+
         modelosBase = repo.findByVisibilidad(VisibilidadModelo.PUBLICO);
         refrescar();
+
+        add(new PiePagina());
     }
 
+
+
+    private Div crearBarraPublica() {
+        Div barra=new Div();
+        barra.addClassName("catalogo-topbar");
+
+        
+        Div marca =new Div();
+        marca.setText("Isla3dLab");
+        marca.addClassName("landing-logo");
+
+
+        HorizontalLayout acciones = new HorizontalLayout();
+        acciones.setPadding(false);
+        acciones.setSpacing(true);
+
+        Button inicio = new Button("Inicio", e -> UI.getCurrent().navigate(""));
+        inicio.getElement().getThemeList().add("tertiary");
+
+
+
+        Button subir =new Button("Subir modelo", e -> UI.getCurrent().navigate(estaLogueado() ? "subir-modelo" : "registro"));
+        subir.getElement().getThemeList().add("primary");
+
+
+        Button login = new Button(estaLogueado() ? "Ir al panel" : "Iniciar sesión", e -> UI.getCurrent().navigate(estaLogueado() ? "inicio" : "login"));
+        login.getElement().getThemeList().add("secondary");
+
+        acciones.add(inicio, subir,login);
+
+        barra.add(marca,acciones);
+        return barra;
+    }
+
+
+
+    private Div crearHeroCatalogo() {
+        Div hero =new Div();
+        hero.addClassName("catalogo-hero");
+
+        Div texto=new Div();
+        texto.addClassName("catalogo-hero-texto");
+
+        Span badge =new Span("Catálogo público");
+        badge.addClassName("landing-badge");
+
+        H1 titulo =new H1("Explora modelos antes de preparar tu pedido");
+        titulo.addClassName("catalogo-titulo");
+        Span subtitulo =new Span("Consulta modelos públicos de Isla3dLab. Para configurar una impresión, añadir al carrito o subir tus propios archivos STL, necesitarás una cuenta.");
+        subtitulo.addClassName("catalogo-subtitulo");
+
+        texto.add(badge,titulo,subtitulo);
+
+        Div foto =new Div();
+        foto.addClassNames("landing-img-box", "catalogo-hero-foto");
+        foto.getStyle().set("background-image","linear-gradient(135deg, rgba(15,23,42,0.20), rgba(37,99,235,0.12)), url('/themes/isla3dlab/img/landing/landing-catalogo.jpg')");
+        Span nombre =new Span("landing-catalogo.jpg");
+        nombre.addClassName("landing-img-nombre");
+        foto.add(nombre);
+
+
+        hero.add(texto,foto);
+        return hero;
+    }
 
 
 
@@ -110,22 +177,30 @@ public class CatalogoPublicoView extends VerticalLayout {
 
 
         HorizontalLayout filtros=new HorizontalLayout(campoBuscar,comboTipo, soloConMiniatura,comboOrden, botonLimpiar);
-        filtros.addClassName("filtros-catalogo");
+        filtros.addClassName("catalogo-filtros");
         filtros.setWidthFull();
         filtros.setSpacing(true);
         filtros.setDefaultVerticalComponentAlignment(Alignment.CENTER);
         filtros.getStyle().set("flex-wrap", "wrap");
-        textoResultados.addClassName("texto-resultados");
+        textoResultados.addClassName("catalogo-resultados");
 
+        Div bloque =new Div();
+        bloque.addClassName("catalogo-filtros-card");
 
+        H2 titulo =new H2("Buscar modelos");
+        titulo.addClassName("catalogo-filtros-titulo");
 
-        add(filtros,textoResultados);
+        Span ayuda =new Span("Filtra los modelos públicos disponibles. Las acciones de pedido se activan al iniciar sesión.");
+        ayuda.addClassName("catalogo-filtros-ayuda");
+
+        bloque.add(titulo,ayuda,filtros,textoResultados);
+        add(bloque);
     }
 
 
 
     private void construirContenedor() {
-        gridModelos.addClassName("grid-catalogo");
+        gridModelos.addClassName("catalogo-grid-modelos");
         add(gridModelos);
     }
 
@@ -186,7 +261,7 @@ public class CatalogoPublicoView extends VerticalLayout {
 
         ordenar(filtrados,orden);
 
-        textoResultados.setText(filtrados.size() + " resultado(s)");
+        textoResultados.setText(filtrados.size() + " modelo(s) encontrado(s)");
 
         if (filtrados.isEmpty()) {
             gridModelos.add(crearVacio());
@@ -243,28 +318,33 @@ public class CatalogoPublicoView extends VerticalLayout {
     private Div crearCard(Modelo3d m) {
 
         Div card = new Div();
-        card.addClassName("card-modelo");
+        card.addClassName("catalogo-modelo-card");
 
         Div zonaImg = new Div();
-        zonaImg.addClassName("preview-modelo");
+        zonaImg.addClassName("catalogo-preview-modelo");
 
         if (tienePreview(m)) {
             Image img = new Image("/files/preview/" + m.getId(), "preview modelo");
             zonaImg.add(img);
         } else {
-            Span sinMini = new Span("Sin miniatura");
-            sinMini.addClassName("sin-preview");
+           zonaImg.getStyle().set("background-image","linear-gradient(135deg, rgba(15,23,42,0.12), rgba(37,99,235,0.10)), url('/themes/isla3dlab/img/catalogo/catalogo-placeholder.jpg')");
+
+            Span sinMini = new Span("catalogo-placeholder.jpg");
+            sinMini.addClassName("catalogo-sin-preview");
             zonaImg.add(sinMini);
         }
 
+        Div cuerpo =new Div();
+        cuerpo.addClassName("catalogo-card-cuerpo");
+
         Span nombre = new Span(nombreModelo(m));
-        nombre.addClassName("nombre-modelo-card");
+        nombre.addClassName("catalogo-nombre-modelo");
 
         Span archivo = new Span(nombreArchivo(m));
-        archivo.addClassName("archivo-modelo-card");
+        archivo.addClassName("catalogo-archivo-modelo");
 
         Div datos = new Div();
-        datos.addClassName("datos-modelo-card");
+        datos.addClassName("catalogo-datos-modelo");
 
         if (m.isEsPredisenado()) {
             datos.add(etiquetaDato("Prediseñado"));
@@ -280,31 +360,39 @@ public class CatalogoPublicoView extends VerticalLayout {
             datos.add(etiquetaDato("Alt. " + formatearNumero(m.getAlturaMax()) + " mm"));
         }
 
-        Button botonVer = BloquesVista.botonPrincipal("Ver modelo");
+        Span aviso =new Span(estaLogueado() ? "Puedes abrir el modelo para configurarlo." : "Inicia sesión o crea una cuenta para configurarlo.");
+        aviso.addClassName("catalogo-aviso-card");
+
+        Button botonVer = BloquesVista.botonPrincipal(estaLogueado() ? "Ver modelo" : "Crear cuenta para configurar");
         botonVer.addClickListener(e -> {
             UI ui = UI.getCurrent();
 
             if (ui != null) {
-                ui.navigate("modelo/" + m.getId());
+                if (estaLogueado()) {
+                    ui.navigate("modelo/" + m.getId());
+                } else {
+                    ui.navigate("registro");
+                }
             }
         });
 
-        botonVer.getStyle().set("width", "100%");
+        botonVer.addClassName("catalogo-boton-card");
 
-        card.add(zonaImg, nombre, archivo, datos, botonVer);
+        cuerpo.add(nombre, archivo, datos, aviso, botonVer);
+        card.add(zonaImg,cuerpo);
 
         return card;
     }
 
     private Span etiquetaDato(String texto) {
         Span span = new Span(texto);
-        span.addClassName("dato-modelo");
+        span.addClassName("catalogo-dato-modelo");
         return span;
     }
 
     private Div crearVacio() {
         Div caja = new Div();
-        caja.addClassName("card-vacia");
+        caja.addClassName("catalogo-card-vacia");
 
         caja.add(new Span("No se han encontrado modelos con los filtros actuales."));
 
@@ -327,6 +415,11 @@ public class CatalogoPublicoView extends VerticalLayout {
         } catch (Exception ignored) {
             return false;
         }
+    }
+
+    private boolean estaLogueado() {
+        Object auth= SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        return auth instanceof SecurityUserDetails;
     }
 
     private String nombreModelo(Modelo3d m) {
