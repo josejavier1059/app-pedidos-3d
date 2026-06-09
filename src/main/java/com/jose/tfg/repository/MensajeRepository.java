@@ -10,5 +10,4 @@ public interface MensajeRepository extends JpaRepository<Mensaje, Long> {
 
     List<Mensaje> findByConversacion_IdOrderByTimestampAsc(Long conversacionId);
 
-    long countByConversacion_IdAndDestinatario_IdAndLeidoFalse(Long conversacionId, Long destinatarioId);
 }

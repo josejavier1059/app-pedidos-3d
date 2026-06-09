@@ -120,7 +120,7 @@ public class RegistroView extends VerticalLayout {
 
             sesion.setAttribute("direccion",direccionFinal);
 
-            Notification.show("Te hemos enviado un código al correo. No recargues esta página hasta confirmarlo", 50000, Notification.Position.MIDDLE);
+            Notification.show("Te hemos enviado un código al correo.", 2500, Notification.Position.BOTTOM_START);
 
             verificacionService.generarTemporal(correo, com.jose.tfg.model.TipoVerificacion.CORREO,correo);
 

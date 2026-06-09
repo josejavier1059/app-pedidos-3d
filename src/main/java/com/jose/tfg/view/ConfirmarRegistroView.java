@@ -4,7 +4,6 @@ package com.jose.tfg.view;
 import com.jose.tfg.model.Usuario;
 import com.jose.tfg.model.TipoVerificacion;
 import com.vaadin.flow.component.UI;
-import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.button.Button;
@@ -52,6 +51,12 @@ public class ConfirmarRegistroView extends VerticalLayout {
         aviso.addClassName("auth-aviso");
         aviso.setText("No recargues esta página hasta finalizar el registro, porque los datos todavía están guardados de forma temporal.");
 
+
+        Div mensaje =new Div();
+        mensaje.addClassName("auth-mensaje-error");
+        mensaje.setVisible(false);
+
+
         var campoCodigo =new TextField("Código que te hemos enviado");
         campoCodigo.setWidthFull();
 
@@ -80,9 +85,9 @@ public class ConfirmarRegistroView extends VerticalLayout {
 
             if (email == null || nombre== null || clave == null || direccion== null)
             {
-                Notification.show("Se han perdido los datos. Por favor, vuelve a registrarte.");
+                mensaje.setText("Se han perdido los datos. Vuelve a la pantalla de registro para intentarlo otra vez.");
+                mensaje.setVisible(true);
 
-                UI.getCurrent().navigate("registro");
                 return;
             }
 
@@ -91,7 +96,8 @@ public class ConfirmarRegistroView extends VerticalLayout {
 
             if (!verificacionService.verificarTemporal(email,TipoVerificacion.CORREO, codigo))
             {
-                Notification.show("El código no es válido o ha caducado");
+                mensaje.setText("El código no es válido o ha caducado.");
+                mensaje.setVisible(true);
 
                 return;
             }
@@ -132,13 +138,13 @@ public class ConfirmarRegistroView extends VerticalLayout {
             sesion.setAttribute("direccion", null);
 
 
-            Notification.show("¡Registro completado con éxito!");
+
 
             UI.getCurrent().navigate("inicio");
         });
 
 
-        tarjeta.add(titulo,subtitulo,aviso,campoCodigo,acciones);
+        tarjeta.add(titulo,subtitulo,aviso,mensaje,campoCodigo,acciones);
         add(tarjeta);
     }
 }

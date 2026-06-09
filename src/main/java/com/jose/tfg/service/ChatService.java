@@ -86,11 +86,7 @@ public class ChatService {
 
 
 
-    @Transactional(readOnly = true)
-    public List<ConversacionChat> listarConversacionesAyudaCliente(Long clienteId) {
 
-        return conversacionRepo.findByTipoAndCliente_IdOrderByUltimaActividadDesc(TipoConversacionChat.AYUDA, clienteId);
-    }
 
 
 

@@ -67,7 +67,7 @@ public class CatalogoPublicoView extends VerticalLayout {
         construirFiltros();
         construirContenedor();
 
-        modelosBase = repo.findByVisibilidad(VisibilidadModelo.PUBLICO);
+        modelosBase = repo.findByVisibilidadAndEliminadoFalse(VisibilidadModelo.PUBLICO);
         refrescar();
 
         add(new PiePagina());
@@ -89,7 +89,7 @@ public class CatalogoPublicoView extends VerticalLayout {
         acciones.setPadding(false);
         acciones.setSpacing(true);
 
-        Button inicio = new Button("Inicio", e -> UI.getCurrent().navigate(""));
+        Button inicio = new Button("Página principal", e -> UI.getCurrent().navigate(""));
         inicio.getElement().getThemeList().add("tertiary");
 
 
@@ -98,7 +98,7 @@ public class CatalogoPublicoView extends VerticalLayout {
         subir.getElement().getThemeList().add("primary");
 
 
-        Button login = new Button(estaLogueado() ? "Ir al panel" : "Iniciar sesión", e -> UI.getCurrent().navigate(estaLogueado() ? "inicio" : "login"));
+        Button login = new Button(estaLogueado() ? "Volver a mi panel" : "Iniciar sesión", e -> UI.getCurrent().navigate(estaLogueado() ? "inicio" : "login"));
         login.getElement().getThemeList().add("secondary");
 
         acciones.add(inicio, subir,login);

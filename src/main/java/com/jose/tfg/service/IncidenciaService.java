@@ -72,27 +72,7 @@ public class IncidenciaService {
 
 
 
-    @Transactional(readOnly = true)
-    public Incidencia verSiPermite(Long incidenciaId, Usuario yo) {
-        Incidencia inc = incidenciaRepository.findById(incidenciaId)
-                .orElseThrow(() -> new RuntimeException("Incidencia no encontrada"));
 
-
-        if (yo.getRol() == Rol.CLIENTE && !inc.getPedido().getCliente().getId().equals(yo.getId())) {
-            throw new RuntimeException("No puedes ver esta incidencia");
-        }
-
-
-        if (yo.getRol()== Rol.EMPLEADO) {
-            if (inc.getPedido().getEmpleadoAsignado() == null ||
-                    !inc.getPedido().getEmpleadoAsignado().getId().equals(yo.getId())) {
-                throw new RuntimeException("No puedes ver esta incidencia");
-            }
-        }
-
-
-        return inc;
-    }
 
 
 

@@ -29,6 +29,8 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Div;
 
 
+
+
 @PermitAll
 @PageTitle("Isla3dLab")
 public class MainLayout extends AppLayout {
@@ -58,7 +60,28 @@ public class MainLayout extends AppLayout {
 
         botonSalir.addClassName("boton-salir");
 
-        HorizontalLayout cabecera=new HorizontalLayout(botonMenu, titulo, botonSalir);
+        HorizontalLayout accesosRapidos = new HorizontalLayout();
+        accesosRapidos.addClassName("cabecera-accesos");
+        accesosRapidos.setSpacing(true);
+        accesosRapidos.setDefaultVerticalComponentAlignment(FlexComponent.Alignment.CENTER);
+
+        if (esCliente()) {
+
+            Button botonCarrito =new Button("Carrito", e -> UI.getCurrent().navigate("carrito"));
+            botonCarrito.addClassName("boton-cabecera");
+
+
+
+            Button botonPerfil = new Button("Perfil",e -> UI.getCurrent().navigate("perfil"));
+            botonPerfil.addClassName("boton-cabecera");
+
+            accesosRapidos.add(botonCarrito, botonPerfil);
+
+        }
+
+        accesosRapidos.add(botonSalir);
+
+        HorizontalLayout cabecera=new HorizontalLayout(botonMenu, titulo, accesosRapidos);
         cabecera.addClassName("cabecera-principal");
         cabecera.setWidthFull();
         cabecera.setFlexGrow(1, titulo);
@@ -174,5 +197,21 @@ public class MainLayout extends AppLayout {
         Span titulo= new Span(texto);
         titulo.addClassName("titulo-seccion-menu");
         return titulo;
+    }
+
+
+
+    private boolean esCliente() {
+
+        Object auth =SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+
+
+        if (auth instanceof SecurityUserDetails) {
+            SecurityUserDetails detalles = (SecurityUserDetails) auth;
+            Usuario usuario= detalles.getUsuario();
+            return usuario != null && usuario.getRol() == com.jose.tfg.model.Rol.CLIENTE;
+        }
+
+        return false;
     }
 }

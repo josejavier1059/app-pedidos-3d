@@ -42,11 +42,7 @@ public class CarritoService {
         return c;
     }
 
-    public List<CarritoItem> listarItems(Usuario usuario) {
 
-        Carrito c=obtenerOCrear(usuario);
-        return repoItem.findByCarrito_IdOrderByFechaCreacionDesc(c.getId());
-    }
 
     public List<CarritoItem> recalcularItems(Usuario usuario) {
 
@@ -56,10 +52,10 @@ public class CarritoService {
         boolean huboCambios = false;
 
         for (CarritoItem it : items) {
-            boolean cambiado= recalcularItemInterno(it);
-            if (cambiado) {
-                repoItem.save(it);
-                huboCambios=true;
+
+            if (it.getModelo() == null || it.getModelo().isEliminado()) {
+                repoItem.delete(it);
+                huboCambios = true;
             }
         }
 
@@ -85,7 +81,9 @@ public class CarritoService {
 
         it.setCantidad(cantidadNueva);
 
-        recalcularItemInterno(it);
+        BigDecimal precioLinea =costeService.calcularLinea(it.getPrecioUnitario(),cantidadNueva);
+        it.setPrecioLinea(precioLinea);
+
         repoItem.save(it);
 
         Carrito c = it.getCarrito();
@@ -129,6 +127,11 @@ public class CarritoService {
                            ResolucionImpresion resolucion,Float volumenFinal, String configJson,
                            BigDecimal precioUnit, BigDecimal precioLinea) {
 
+        if (modelo == null || modelo.isEliminado()) {
+            throw new RuntimeException("Este modelo ya no está disponible");
+        }
+
+
         Carrito c=obtenerOCrear(usuario);
 
         CarritoItem it =new CarritoItem();
@@ -147,71 +150,10 @@ public class CarritoService {
         it.setPrecioLinea(precioLinea);
         it.setFechaCreacion(LocalDateTime.now());
 
-        recalcularItemInterno(it);
         repoItem.save(it);
 
         c.setFechaMod(LocalDateTime.now());
         repoCarrito.save(c);
     }
 
-    private boolean recalcularItemInterno(CarritoItem it) {
-
-        if (it == null) return false;
-        if (it.getModelo() == null) return false;
-        if (it.getMaterial() == null) return false;
-
-        Float volumenBase =it.getModelo().getVolumenCm3();
-        String configJson=it.getConfiguracionJson();
-
-        BigDecimal volumenEfectivo= costeService.calcularVolumenEfectivoCm3(volumenBase, configJson);
-
-        BigDecimal precioUnit = costeService.calcularUnitario(
-                volumenBase,it.getMaterial(),
-                it.getResolucion(),it.isSoportes(),configJson
-        );
-
-
-        BigDecimal precioLinea=costeService.calcularLinea(precioUnit, Math.max(1, it.getCantidad()));
-
-        boolean cambiado = false;
-
-
-
-        Float nuevoVol= volumenEfectivo != null ? volumenEfectivo.floatValue() : null;
-        if (!igualesFloat(it.getVolumenCm3(), nuevoVol)) {
-
-            it.setVolumenCm3(nuevoVol);
-            cambiado =true;
-        }
-
-
-
-        if (!igualesBig(it.getPrecioUnitario(), precioUnit)) {
-
-            it.setPrecioUnitario(precioUnit);
-            cambiado = true;
-
-        }
-
-        if (!igualesBig(it.getPrecioLinea(), precioLinea)) {
-            it.setPrecioLinea(precioLinea);
-            cambiado = true;
-        }
-
-        return cambiado;
-    }
-
-    private boolean igualesBig(BigDecimal a, BigDecimal b) {
-        if (a == null && b == null) return true;
-        if (a == null || b == null) return false;
-        return a.compareTo(b) == 0;
-    }
-
-
-
-    private boolean igualesFloat(Float a, Float b) {
-        if (a == null && b == null) return true;
-        if (a == null || b == null) return false;
-        return Math.abs(a - b) < 0.0001f;
-    }
 }

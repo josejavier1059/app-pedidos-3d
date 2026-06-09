@@ -7,7 +7,10 @@ import com.jose.tfg.repository.Modelo3dRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.jose.tfg.model.Rol;
+import java.time.LocalDateTime;
 import java.io.InputStream;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -18,13 +21,16 @@ public class ModeloService {
     private final StorageService storage;
     private final PreviewGeneratorService previewGen;
     private final StlMetricsService stlMetrics;
+    private final VolumenBlenderService volumenBlenderService;
 
     public ModeloService(Modelo3dRepository repoModelos,StorageService storage,
-                         PreviewGeneratorService previewGen,StlMetricsService stlMetrics) {
+                         PreviewGeneratorService previewGen,StlMetricsService stlMetrics,
+                         VolumenBlenderService volumenBlenderService) {
         this.repoModelos =repoModelos;
         this.storage= storage;
         this.previewGen = previewGen;
         this.stlMetrics = stlMetrics;
+        this.volumenBlenderService =volumenBlenderService;
     }
 
 
@@ -81,6 +87,21 @@ public class ModeloService {
         } catch (Exception ignored) {
 
             metricasCalculadas= false;
+
+        }
+
+        try {
+            Modelo3d tmpModelo =new Modelo3d();
+            tmpModelo.setArchivoRuta(guardado.getRutaRelativa());
+
+            BigDecimal volBlender =volumenBlenderService.calcularVolumen(tmpModelo,null);
+
+            if (volBlender != null) {
+                volCm3 =volBlender.floatValue();
+                metricasCalculadas= true;
+            }
+
+        } catch (Exception ignored) {
 
         }
 
@@ -147,6 +168,48 @@ public class ModeloService {
 
         return nombreArchivo.replace(".stl", "");
     }
+
+
+
+    @Transactional
+    public void eliminarModelo(Long modeloId, Usuario actual) {
+
+
+        if (actual == null) {
+            throw new RuntimeException("No hay usuario autenticado");
+        }
+        Modelo3d modelo = repoModelos.findByIdConPropietario(modeloId)
+                .orElseThrow(() -> new RuntimeException("No se encontró el modelo"));
+
+
+
+        boolean esDuenio =modelo.getPropietario() != null
+                && modelo.getPropietario().getId() != null
+                && modelo.getPropietario().getId().equals(actual.getId());
+
+        boolean esEmpleadoOAdmin= actual.getRol() == Rol.EMPLEADO
+                || actual.getRol() == Rol.ADMINISTRADOR;
+
+
+
+        if (!esDuenio && !esEmpleadoOAdmin) {
+            throw new RuntimeException("No tienes permiso para eliminar este modelo");
+        }
+
+
+
+        if (modelo.isEliminado()) {
+            return;
+        }
+
+
+
+        modelo.setEliminado(true);
+        modelo.setFechaEliminado(LocalDateTime.now());
+
+        repoModelos.save(modelo);
+    }
+
 
     public static class ResultadoSubida {
 

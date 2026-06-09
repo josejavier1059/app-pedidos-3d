@@ -62,6 +62,7 @@ public class ModeloDetalleView extends VerticalLayout implements BeforeEnterObse
     private final Span costeUnit=new Span("-");
     private final Span costeLinea=new Span("-");
     private final Span volReal = new Span("-");
+    private final Span volFicha = new Span("-");
 
     private final VerticalLayout acciones =new VerticalLayout();
 
@@ -159,7 +160,7 @@ public class ModeloDetalleView extends VerticalLayout implements BeforeEnterObse
             return;
         }
 
-        Modelo3d m=repo.findById(id).orElse(null);
+        Modelo3d m=repo.findByIdConPropietario(id).orElse(null);
 
         if (m == null) {
             event.rerouteTo("catalogo");
@@ -167,7 +168,13 @@ public class ModeloDetalleView extends VerticalLayout implements BeforeEnterObse
         }
 
         if (!puedeVerModelo(m)) {
-            Notification.show("No tienes permisos para ver este modelo", 2500,Position.MIDDLE);
+
+            if (m.isEliminado()) {
+                Notification.show("Este modelo ya no está disponible", 2500,Position.MIDDLE);
+            } else {
+                Notification.show("No tienes permisos para ver este modelo", 2500,Position.MIDDLE);
+            }
+
             event.rerouteTo("catalogo");
             return;
         }
@@ -310,10 +317,10 @@ public class ModeloDetalleView extends VerticalLayout implements BeforeEnterObse
         datos.addClassName("modelo-fila-datos");
 
         datos.add(
-                datoModelo("Volumen", formatearFloatModelo(m.getVolumenCm3(), " cm³")),
-                datoModelo("Altura", formatearFloatModelo(m.getAlturaMax(), " mm")),
-                datoModelo("Ancho",formatearFloatModelo(m.getAnchoMax(), " mm")),
-                datoModelo("Largo", formatearFloatModelo(m.getLargoMax(), " mm"))
+                datoModeloSpan("Volumen", volFicha),
+                datoModelo("Altura del modelo base", formatearFloatModelo(m.getAlturaMax(), " mm")),
+                datoModelo("Ancho del modelo base",formatearFloatModelo(m.getAnchoMax(), " mm")),
+                datoModelo("Largo del modelo base", formatearFloatModelo(m.getLargoMax(), " mm"))
         );
 
 
@@ -328,7 +335,7 @@ public class ModeloDetalleView extends VerticalLayout implements BeforeEnterObse
 
         caja.add(
                 lineaCosteModelo("Precio unitario",costeUnit),
-                lineaCosteModelo("Volumen real", volReal),
+                lineaCosteModelo("Volumen estimado", volReal),
                 lineaCosteModelo("Total", costeLinea)
         );
 
@@ -347,6 +354,19 @@ public class ModeloDetalleView extends VerticalLayout implements BeforeEnterObse
 
         return linea;
 
+    }
+
+
+    private Div datoModeloSpan(String nombre,Span valor) {
+
+        Div caja =new Div();
+        caja.addClassName("modelo-dato");
+        Span n = new Span(nombre);
+        valor.getStyle().set("font-weight","700");
+
+        caja.add(n, valor);
+
+        return caja;
     }
 
     private Div datoModelo(String nombre,String valor) {
@@ -484,19 +504,30 @@ public class ModeloDetalleView extends VerticalLayout implements BeforeEnterObse
         if (campoCantidad.getValue() != null) cant =campoCantidad.getValue();
         if (cant < 1) cant = 1;
 
-        Float vol = modeloActual.getVolumenCm3();
-
         BigDecimal unit;
         BigDecimal lin;
         BigDecimal volEf;
 
         try {
 
-            volEf = costeService.calcularVolumenEfectivoCm3(vol, jsonActual);
-            unit =costeService.calcularUnitario(vol, mat, res,sop, jsonActual);
+            costeUnit.setText("Calculando...");
+            costeLinea.setText("Calculando...");
+            volReal.setText("Calculando...");
+
+            volEf = costeService.calcularVolumenEfectivoCm3(modeloActual, jsonActual);
+
+            if (volEf != null) {
+                unit =costeService.calcularUnitarioDesdeVolumen(volEf.floatValue(),mat,res,sop);
+            } else {
+                unit =null;
+            }
+
             lin =costeService.calcularLinea(unit,cant);
 
         } catch (Exception e) {
+
+            e.printStackTrace();
+            Notification.show("No se pudo calcular el volumen real. Revisa el log de Blender.",3000, Position.MIDDLE);
 
             unit=null;
             lin = null;
@@ -509,6 +540,7 @@ public class ModeloDetalleView extends VerticalLayout implements BeforeEnterObse
             costeUnit.setText("-");
             costeLinea.setText("-");
             volReal.setText("-");
+            volFicha.setText("-");
             return;
         }
 
@@ -516,6 +548,7 @@ public class ModeloDetalleView extends VerticalLayout implements BeforeEnterObse
         costeUnit.setText(nf.format(unit) + " €");
         costeLinea.setText(nf.format(lin) + " €");
         volReal.setText(nf.format(volEf) + " cm³");
+        volFicha.setText(nf.format(volEf) + " cm³");
 
     }
 
@@ -529,6 +562,11 @@ public class ModeloDetalleView extends VerticalLayout implements BeforeEnterObse
     private void anadirCarrito() {
 
         if (modeloActual == null) return;
+
+        if (modeloActual.isEliminado()) {
+            Notification.show("Este modelo está eliminado y no se puede añadir al carrito", 2500, Position.MIDDLE);
+            return;
+        }
 
         Material mat= comboMaterial.getValue();
 
@@ -550,12 +588,29 @@ public class ModeloDetalleView extends VerticalLayout implements BeforeEnterObse
 
         if (cant < 1) cant= 1;
 
-        Float volBase = modeloActual.getVolumenCm3();
+        BigDecimal volEfBd;
 
-        BigDecimal volEfBd = costeService.calcularVolumenEfectivoCm3(volBase, jsonActual);
-        Float volEf = (volEfBd != null ? volEfBd.floatValue() : volBase);
-        BigDecimal unit= costeService.calcularUnitario(volBase,mat,res, sop, jsonActual);
+        try {
+            volEfBd =costeService.calcularVolumenEfectivoCm3(modeloActual,jsonActual);
+        } catch (Exception e) {
+            e.printStackTrace();
+            Notification.show("No se pudo calcular el volumen real de la pieza",3000, Position.MIDDLE);
+            return;
+        }
+
+        if (volEfBd == null) {
+            Notification.show("No se pudo calcular el volumen de la pieza",2500, Position.MIDDLE);
+            return;
+        }
+
+        Float volEf =volEfBd.floatValue();
+        BigDecimal unit= costeService.calcularUnitarioDesdeVolumen(volEf,mat,res, sop);
         BigDecimal lin=costeService.calcularLinea(unit, cant);
+
+        if (unit == null || lin == null) {
+            Notification.show("No se pudo calcular el precio de la pieza",2500, Position.MIDDLE);
+            return;
+        }
 
         try {
             carritoService.anadirItem(usuarioActual(), modeloActual, mat, cant, sop, res,
@@ -611,14 +666,20 @@ public class ModeloDetalleView extends VerticalLayout implements BeforeEnterObse
         if (m == null) return false;
 
 
-        if (m.getVisibilidad() == VisibilidadModelo.PUBLICO) {
-            return true;
-        }
-
         Usuario u;
 
         try { u = usuarioActual(); }
         catch (Exception e) { return false; }
+
+
+        if (m.isEliminado()) {
+            return u.getRol() == Rol.EMPLEADO || u.getRol() == Rol.ADMINISTRADOR;
+        }
+
+
+        if (m.getVisibilidad() == VisibilidadModelo.PUBLICO) {
+            return true;
+        }
 
         if (u.getRol() == Rol.EMPLEADO || u.getRol() == Rol.ADMINISTRADOR) {
             return true;

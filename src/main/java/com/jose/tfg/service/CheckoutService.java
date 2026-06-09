@@ -61,8 +61,20 @@ public class CheckoutService {
 
         for (CarritoItem it : items) {
 
+
+            if (it.getModelo()== null || it.getModelo().isEliminado()) {
+                throw new RuntimeException("Hay un modelo del carrito que ya no está disponible");
+            }
+
+
+
+            if (it.getVolumenCm3() == null || it.getVolumenCm3() <=0) {
+                throw new RuntimeException("Hay productos del carrito sin volumen calculado");
+            }
+
             BigDecimal precioUnit = it.getPrecioUnitario();
             BigDecimal precioLinea =it.getPrecioLinea();
+
 
 
             if (precioUnit == null || precioLinea == null) {

@@ -24,7 +24,11 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
-
+import com.jose.tfg.service.ModeloService;
+import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
+import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.notification.Notification.Position;
+import com.jose.tfg.view.componentes.PiePagina;
 import java.util.Comparator;
 
 
@@ -34,7 +38,7 @@ import java.util.Comparator;
 public class MisModelosView extends VerticalLayout {
 
     private final Modelo3dRepository repo;
-
+    private final ModeloService modeloService;
     private List<Modelo3d> modelosBase = new ArrayList<>();
 
     private TextField buscar =new TextField();
@@ -44,9 +48,9 @@ public class MisModelosView extends VerticalLayout {
     private Span textoResultados = new Span("");
     private Div gridModelos = new Div();
 
-    public MisModelosView(Modelo3dRepository repo) {
+    public MisModelosView(Modelo3dRepository repo,ModeloService modeloService) {
         this.repo = repo;
-
+        this.modeloService = modeloService;
         addClassName("isla-pagina");
         setPadding(false);
         setSpacing(false);
@@ -59,12 +63,13 @@ public class MisModelosView extends VerticalLayout {
 
         Usuario actual = usuarioActual();
 
-        modelosBase = repo.findByPropietarioId(actual.getId());
+        modelosBase = repo.findByPropietarioIdAndEliminadoFalse(actual.getId());
 
         construirFiltros();
         construirGrid();
 
         refrescar();
+        add(new PiePagina());
     }
 
     private void construirFiltros() {
@@ -290,10 +295,60 @@ public class MisModelosView extends VerticalLayout {
 
         ver.getStyle().set("width", "100%");
 
-        card.add(zonaPreview, nombre, archivo, datos, ver);
+
+
+        Button eliminar = BloquesVista.botonSecundario("Eliminar");
+        eliminar.addClassName("boton-eliminar-modelo");
+
+        eliminar.addClickListener(e -> confirmarEliminarModelo(m));
+
+        eliminar.getStyle().set("width", "100%");
+
+
+
+        card.add(zonaPreview, nombre, archivo, datos, ver, eliminar);
 
         return card;
     }
+
+
+
+    private void confirmarEliminarModelo(Modelo3d modelo) {
+        if (modelo== null || modelo.getId()== null) return;
+        ConfirmDialog dialogo = new ConfirmDialog();
+        dialogo.setHeader("Eliminar modelo");
+        dialogo.setText("El modelo dejará de aparecer en tus modelos y en el catálogo, pero se conservará si ya forma parte de algún pedido.");
+
+        dialogo.setCancelable(true);
+        dialogo.setCancelText("Cancelar");
+        dialogo.setConfirmText("Eliminar");
+        dialogo.setConfirmButtonTheme("error primary");
+        dialogo.addConfirmListener(e -> eliminarModeloVista(modelo));
+
+
+        dialogo.open();
+    }
+
+
+    private void eliminarModeloVista(Modelo3d modelo) {
+
+        try {
+
+            modeloService.eliminarModelo(modelo.getId(), usuarioActual());
+
+            modelosBase.removeIf(m -> m != null &&
+                            m.getId() != null && m.getId().equals(modelo.getId())
+            );
+
+            refrescar();
+            Notification.show("Modelo eliminado",2200, Position.BOTTOM_START);
+
+        } catch (Exception ex) {
+            Notification.show(ex.getMessage(), 3000,Position.MIDDLE);
+        }
+    }
+
+
 
     private Span etiquetaVisibilidad(VisibilidadModelo visibilidad) {
 

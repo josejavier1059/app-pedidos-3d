@@ -47,7 +47,7 @@ import java.util.concurrent.atomic.AtomicReference;
 @JsModule("./editor3d.js")
 @Route(value = "editor/:id",layout =MainLayout.class)
 @PageTitle("Editor 3D")
-@RolesAllowed({"CLIENTE","ADMINISTRADOR"})
+@RolesAllowed({"CLIENTE","EMPLEADO","ADMINISTRADOR"})
 public class EditorModeloView extends VerticalLayout implements BeforeEnterObserver {
 
 
@@ -179,7 +179,7 @@ public class EditorModeloView extends VerticalLayout implements BeforeEnterObser
 
         }
 
-        modeloCargado=repo.findById(id).orElse(null);
+        modeloCargado=repo.findByIdConPropietario(id).orElse(null);
 
         if (modeloCargado == null) {
             event.rerouteTo("catalogo");
@@ -289,9 +289,32 @@ public class EditorModeloView extends VerticalLayout implements BeforeEnterObser
     private class VolverClick implements com.vaadin.flow.component.ComponentEventListener<com.vaadin.flow.component.ClickEvent<Button>> {
         @Override
         public void onComponentEvent(com.vaadin.flow.component.ClickEvent<Button> event) {
-            volver();
+            guardarEstadoYVolver();
         }
     }
+
+    private void guardarEstadoYVolver() {
+
+        if (!getUI().isPresent()) {
+            volver();
+            return;
+        }
+
+        getUI().get().getPage().executeJs("return window.tfgEditor3d.getState($0)", visor3d).then(String.class, new SerializableConsumer<String>() {
+            @Override
+            public void accept(String st) {
+
+                if (st != null && !st.trim().isEmpty()) {
+                    estadoActual = st;
+                    guardarNow(st, false, "volver");
+                }
+
+                volver();
+            }
+        });
+    }
+
+
 
     private void volver() {
         if (!getUI().isPresent()) return;
@@ -422,6 +445,11 @@ public class EditorModeloView extends VerticalLayout implements BeforeEnterObser
         try { if (autosaveTask != null) autosaveTask.cancel();
         } catch (Exception ignored) { }
 
+        if (immediate) {
+            guardarNow(state,false, reason != null ? reason : "autosave_inmediato");
+            return;
+        }
+
         autosaveTask =new TimerTask() {
             @Override
             public void run() {
@@ -432,9 +460,7 @@ public class EditorModeloView extends VerticalLayout implements BeforeEnterObser
             }
         };
 
-        long delay= immediate ? 0L : 1200L;
-
-        autosaveTimer.schedule(autosaveTask,delay);
+        autosaveTimer.schedule(autosaveTask,1200L);
     }
 
     private void guardarNow(String state, boolean notificar,String origen) {
@@ -487,12 +513,16 @@ public class EditorModeloView extends VerticalLayout implements BeforeEnterObser
 
         if (m == null) return false;
 
-        if (m.getVisibilidad() == VisibilidadModelo.PUBLICO) return true;
-
         Usuario u;
         try { u= usuarioActual(); } catch (Exception ex) {
             return false;
         }
+
+        if (m.isEliminado()) {
+            return u.getRol() == Rol.ADMINISTRADOR || u.getRol() == Rol.EMPLEADO;
+        }
+
+        if (m.getVisibilidad() == VisibilidadModelo.PUBLICO) return true;
 
         if (u.getRol() == Rol.EMPLEADO || u.getRol() == Rol.ADMINISTRADOR) return true;
 

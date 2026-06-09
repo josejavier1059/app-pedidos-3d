@@ -112,26 +112,4 @@ public class EstadosVista {
 
 
 
-    public static Span incidencia(String estado) {
-        if (estado == null || estado.isBlank()) {
-            return BloquesVista.estado("Sin estado","info");
-        }
-
-        String limpio = estado.trim();
-
-        if ("ABIERTA".equals(limpio)) {
-            return BloquesVista.estado("Abierta","aviso");
-        }
-
-        if ("EN_PROCESO".equals(limpio)) {
-            return BloquesVista.estado("En proceso", "info");
-        }
-
-        if ("CERRADA".equals(limpio)) {
-            return BloquesVista.estado("Cerrada", "bien");
-        }
-
-        return BloquesVista.estado(limpio, "info");
-
-    }
 }

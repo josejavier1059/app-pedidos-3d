@@ -948,33 +948,107 @@ function _createOverlay(container, isEditor) {
     if (!THREE) return null;
 
     var g =new THREE.Group();
-
-
     g.name= "tfg_build_volume";
 
-    
     var boxGeom =new THREE.BoxGeometry(BUILD_X, BUILD_Y, BUILD_Z);
 
     var edges= new THREE.EdgesGeometry(boxGeom);
 
-    var lines =new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ transparent: true, opacity: 0.35 }));
+    var lines =new THREE.LineSegments(
+      edges,
+      new THREE.LineBasicMaterial({
+        color: 0x111111,
+        transparent: true,
+        opacity: 0.65
+      })
+    );
+
     g.add(lines);
 
-    
 
-    var grid=new THREE.GridHelper(Math.max(BUILD_X, BUILD_Z), 22);
-    try { grid.material.opacity =0.22; grid.material.transparent = true; } catch (_) { }
+    var grid=new THREE.GridHelper(Math.max(BUILD_X, BUILD_Z), 22, 0x111111, 0x333333);
+
+    try {
+      grid.material.opacity =0.35;
+      grid.material.transparent = true;
+    } catch (_) { }
+
     grid.position.y= -BUILD_Y * 0.5;
+
+
     g.add(grid);
 
 
+    var regla =new THREE.Group();
+    regla.name= "tfg_regla_mm";
+
+    var puntos =[];
+
+    var y=-BUILD_Y * 0.5 + 1;
+
+    var z= -BUILD_Z * 0.5 - 8;
+
+    puntos.push(new THREE.Vector3(-BUILD_X * 0.5, y,z));
+    puntos.push(new THREE.Vector3(BUILD_X * 0.5, y, z));
+
+
+
+    for (var x = -BUILD_X * 0.5; x <= BUILD_X * 0.5; x += 10) {
+
+      var largo =5;
+
+      if (Math.round(x + BUILD_X *0.5) % 50 === 0) {
+        largo =10;
+      }
+
+      puntos.push(new THREE.Vector3(x,y, z));
+      puntos.push(new THREE.Vector3(x, y, z - largo));
+    }
+    var geomRegla =new THREE.BufferGeometry().setFromPoints(puntos);
+
+    var lineaRegla =new THREE.LineSegments(
+      geomRegla,
+      new THREE.LineBasicMaterial({
+        color: 0x111111,
+        transparent: true,
+        opacity: 0.85
+      })
+    );
+
+
+    regla.add(lineaRegla);
+    g.add(regla);
+
     g.position.set(0,0, 0);
+
     return g;
   }
 
   
 
 
+
+
+  function _ajustarTamanoTransformControls(tfg) {
+
+    if (!tfg || !tfg.tc || !tfg.camera || !tfg.mesh) return;
+    var d =160;
+
+    try {
+      d = tfg.camera.position.distanceTo(tfg.mesh.position);
+    } catch (e) {
+      d = 160;
+    }
+
+    var s = 120 / Math.max(120, d);
+
+    if (s < 0.22) s = 0.22;
+    if (s > 0.75) s = 0.75;
+
+    try {
+      tfg.tc.setSize(s);
+    } catch (e) { }
+  }
   
   //marca de forma aproximada los vertices que quedan fuera del volumen de impresion
   function _getBuildBox3(THREE) {
@@ -1878,10 +1952,40 @@ function _renderCutsList(tfg) {
 
     if (!container || !container.__tfg || !container.__tfg.state) return "";
 
-    try { return JSON.stringify(container.__tfg.state); } catch (e) { return ""; }
+    const tfg= container.__tfg;
 
+
+
+    try {
+
+      if (tfg.baseSize) {
+        tfg.state.baseSize= {
+          x: Number(tfg.baseSize.x || 0),
+          y: Number(tfg.baseSize.y || 0),
+          z: Number(tfg.baseSize.z || 0)
+        };
+      }
+
+      if (tfg.effectiveBaseSize) {
+        tfg.state.effectiveBaseSize = {
+          x: Number(tfg.effectiveBaseSize.x || 0),
+          y: Number(tfg.effectiveBaseSize.y || 0),
+          z: Number(tfg.effectiveBaseSize.z || 0)
+        };
+      } else {
+
+        tfg.state.effectiveBaseSize =null;
+
+      }
+
+      return JSON.stringify(tfg.state);
+
+    } catch (e) {
+      return "";
+    }
+
+    
   };
-
 
 
 
@@ -2367,7 +2471,7 @@ function _renderCutsList(tfg) {
     
     if (!isReadOnly) {
       const tc=new TransformControls(camera,renderer.domElement);
-      tc.setSize(0.8);
+      tc.setSize(0.6);
       tc.attach(mesh);
 
       
@@ -2510,10 +2614,13 @@ function _renderCutsList(tfg) {
       }
 
       controls.update();
-            _updateOutOfBoundsMaybe(THREE,tfg);
-            _updateDebugSizeBox(container,tfg);
 
-renderer.render(scene,camera);
+      _ajustarTamanoTransformControls(tfg);
+
+      _updateOutOfBoundsMaybe(THREE,tfg);
+      _updateDebugSizeBox(container,tfg);
+
+      renderer.render(scene,camera);
 
       requestAnimationFrame(animate);
     }

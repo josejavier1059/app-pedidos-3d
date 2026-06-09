@@ -36,7 +36,7 @@ public class FileController {
     @GetMapping("/preview/{id}")
     public ResponseEntity<Resource> preview(@PathVariable Long id) {
 
-        Modelo3d m =repo.findById(id).orElse(null);
+        Modelo3d m =repo.findByIdConPropietario(id).orElse(null);
 
         if (m==null) return ResponseEntity.notFound().build();
         // Si no hay preview generada,no hay sentido en seguir buscando
@@ -69,7 +69,7 @@ public class FileController {
     @GetMapping("/modelo/{id}")
     public ResponseEntity<Resource> modelo(@PathVariable Long id) {
 
-        Modelo3d m =repo.findById(id).orElse(null);
+        Modelo3d m =repo.findByIdConPropietario(id).orElse(null);
 
         if (m ==null) return ResponseEntity.notFound().build();
 
@@ -176,12 +176,16 @@ public class FileController {
 
     private boolean puedeVerStl(Modelo3d m) {
 
+        Authentication auth =SecurityContextHolder.getContext().getAuthentication();
+
+        if (m.isEliminado()) {
+            return esStaff(auth);
+        }
+
         if (m.getVisibilidad() == VisibilidadModelo.PRIVADO) {
 
             return puedeVer(m);
         }
-
-        Authentication auth =SecurityContextHolder.getContext().getAuthentication();
 
         if (auth ==null || !auth.isAuthenticated()) {
             return false;
@@ -198,18 +202,17 @@ public class FileController {
 
     private boolean puedeVer(Modelo3d m) {
 
-        if (m.getVisibilidad()==VisibilidadModelo.PUBLICO) return true;
-
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+
+        if (m.isEliminado()) {
+            return esStaff(auth);
+        }
+
+        if (m.getVisibilidad()==VisibilidadModelo.PUBLICO) return true;
 
         if (auth ==null || !auth.isAuthenticated()) return false;
 
-        boolean esStaff=auth.getAuthorities().stream().anyMatch(a ->
-                a.getAuthority().equals("ROLE_EMPLEADO") ||
-                        a.getAuthority().equals("ROLE_ADMINISTRADOR")
-        );
-
-        if (esStaff) return true;
+        if (esStaff(auth)) return true;
 
         Object principal= auth.getPrincipal();
         if (principal instanceof SecurityUserDetails) {
@@ -224,4 +227,16 @@ public class FileController {
 
         return false;
     }
+
+    private boolean esStaff(Authentication auth) {
+
+        if (auth == null || !auth.isAuthenticated()) return false;
+
+        return auth.getAuthorities().stream().anyMatch(a ->
+                a.getAuthority().equals("ROLE_EMPLEADO") ||
+                        a.getAuthority().equals("ROLE_ADMINISTRADOR")
+        );
+    }
+
+
 }

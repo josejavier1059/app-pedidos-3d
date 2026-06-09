@@ -11,7 +11,7 @@ import java.util.List;
 
 public interface PedidoEstadoHistorialRepository extends JpaRepository<PedidoEstadoHistorial, Long> {
 
-    List<PedidoEstadoHistorial> findByPedido_IdOrderByFechaDesc(Long pedidoId);
+
 
 
 

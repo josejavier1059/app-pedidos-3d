@@ -74,7 +74,12 @@ public class Modelo3d {
     @Column(name="fecha_subida")
     private LocalDateTime fechaSubida=LocalDateTime.now();
 
+    @Column(nullable = false)
+    private boolean eliminado = false;
 
+
+    @Column(name = "fecha_eliminado")
+    private LocalDateTime fechaEliminado;
 
 
 
@@ -209,4 +214,15 @@ public class Modelo3d {
 
 
     public void setFechaSubida(LocalDateTime fechaSubida) {this.fechaSubida =fechaSubida;}
+
+
+
+    public boolean isEliminado() { return eliminado; }
+
+    public void setEliminado(boolean eliminado) {this.eliminado = eliminado; }
+
+
+    public LocalDateTime getFechaEliminado() {return fechaEliminado; }
+
+    public void setFechaEliminado(LocalDateTime fechaEliminado) { this.fechaEliminado = fechaEliminado; }
 }

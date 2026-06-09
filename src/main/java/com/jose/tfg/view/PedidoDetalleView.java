@@ -223,7 +223,18 @@ public class PedidoDetalleView extends VerticalLayout implements BeforeEnterObse
                 if (it == null) return;
 
                 if (yo.getRol() == Rol.CLIENTE) {
-                    if (it.getModelo() != null) UI.getCurrent().navigate("modelo/" + it.getModelo().getId());
+
+                    if (it.getModelo() == null) {
+                        Notification.show("Modelo no disponible", 2500, Notification.Position.MIDDLE);
+                        return;
+                    }
+
+                    if (it.getModelo().isEliminado()) {
+                        Notification.show("Este modelo ya no está disponible como ficha pública, pero el pedido se conserva.", 3000, Notification.Position.MIDDLE);
+                        return;
+                    }
+
+                    UI.getCurrent().navigate("modelo/" + it.getModelo().getId());
                     return;
                 }
 

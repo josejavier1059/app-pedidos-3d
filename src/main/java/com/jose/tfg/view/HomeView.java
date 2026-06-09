@@ -20,7 +20,7 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Div;
 import org.springframework.security.core.context.SecurityContextHolder;
 import java.util.List;
-
+import com.jose.tfg.view.componentes.PiePagina;
 
 @Route(value = "inicio",layout = MainLayout.class)
 @PageTitle("Inicio")
@@ -42,6 +42,7 @@ public class HomeView extends VerticalLayout {
 
 
         addClassName("isla-pagina");
+        addClassName("pagina-con-pie");
         setPadding(false);
         setSpacing(false);
 
@@ -114,7 +115,7 @@ public class HomeView extends VerticalLayout {
             }
         }
 
-        int modelosUsuario= modeloRepo.findByPropietarioId(idUsuario).size();
+        int modelosUsuario= modeloRepo.findByPropietarioIdAndEliminadoFalse(idUsuario).size();
 
 
         int incidenciasAbiertas =0;
@@ -158,6 +159,7 @@ public class HomeView extends VerticalLayout {
         otros.getStyle().set("margin-top", "18px");
 
         add(accesos, resumen,otros);
+        add(new PiePagina());
     }
 
 

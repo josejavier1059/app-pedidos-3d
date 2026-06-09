@@ -52,6 +52,7 @@ public class MisPedidosView extends VerticalLayout implements AfterNavigationObs
         this.checkoutService = checkoutService;
 
         addClassName("isla-pagina");
+        addClassName("pagina-con-pie");
         setPadding(false);
         setSpacing(false);
         setWidthFull();

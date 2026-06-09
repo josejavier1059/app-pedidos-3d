@@ -127,16 +127,6 @@ public class StorageService {
 
 
 
-
-    public Path getGeneratedDirAbs() {
-        Path root =Paths.get(storageRoot).toAbsolutePath().normalize();
-        return root.resolve(generatedDir).normalize();
-    }
-
-    public String getGeneratedDirRel() {
-        return generatedDir;
-    }
-
     private String toHex(byte[] bytes) {
 
 

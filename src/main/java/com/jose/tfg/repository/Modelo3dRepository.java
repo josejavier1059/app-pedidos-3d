@@ -13,11 +13,12 @@ import java.util.Optional;
 public interface Modelo3dRepository extends JpaRepository<Modelo3d,Long> {
 
 
-    List<Modelo3d> findByPropietarioId(Long propietarioId);
 
 
+    List<Modelo3d> findByPropietarioIdAndEliminadoFalse(Long propietarioId);
 
-    List<Modelo3d> findByVisibilidad(VisibilidadModelo visibilidad);
+
+    List<Modelo3d> findByVisibilidadAndEliminadoFalse(VisibilidadModelo visibilidad);
 
 
     // para evitar el LazyInitializationException lo suyo es traer el propietario ya inicializado
