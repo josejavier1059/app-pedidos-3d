@@ -1,16 +1,18 @@
-# Compiled class file
+# compilados
 *.class
 
-# Log file
+# logs
 *.log
+logs/
+hs_err_pid*
+replay_pid*
 
-# BlueJ files
+# BlueJ y cosas antiguas de Java
 *.ctxt
-
-# Mobile Tools for Java (J2ME)
 .mtj.tmp/
 
-# Package Files #
+
+# paquetes generados
 *.jar
 *.war
 *.nar
@@ -19,47 +21,53 @@
 *.tar.gz
 *.rar
 
-# virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
-hs_err_pid*
-replay_pid*
-.idea/.copilot-plugin
+# Maven
+target/
+
+# IntelliJ / IDE
+.idea/
+.vscode/
+*.iml
 
 
-
-frontend/generated/
-frontend/generated-flow-imports.js
-frontend/generated-flow-imports.ts
-frontend/Flow.tsx
-frontend/index.tsx
-frontend/sw.ts
-frontend/vaadin.ts
-frontend/vite.generated.ts
-frontend/theme/
-frontend/themes/
-
-
+# Node / Vaadin
 node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
-package-lock.json
-yarn.lock
-pnpm-lock.yaml
-
-
-target/
-.vscode/
-.idea/
-*.iml
-
-
-.DS_Store
-Thumbs.db
 
 
 
+# Vaadin generado
+frontend/generated/
 frontend/generated-flow-imports.*
+frontend/Flow.tsx
+frontend/index.tsx
+frontend/sw.ts
+frontend/vaadin.ts
+frontend/vite.generated.ts
 vite.generated.ts
 types.d.ts
 src/main/bundles/dev.bundle
+
+# storage y archivos subidos/generados por la app
+appTfg_storage/
+storage/
+uploads/
+models/
+previews/
+generated/
+
+# temporales
+tmp/
+temp/
+
+
+# temporales de blender
+blender/tmp/
+blender/tmp_volumen/
+
+# sistema operativo
+.DS_Store
+Thumbs.db
