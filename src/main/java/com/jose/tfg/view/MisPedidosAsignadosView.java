@@ -160,7 +160,12 @@ public class MisPedidosAsignadosView extends VerticalLayout {
         envio.addClickListener(e -> UI.getCurrent().navigate("empleado/envio/" + p.getId()));
 
         Button localizar =BloquesVista.botonSecundario("Seguimiento");
-        localizar.setEnabled(envioDemoService.etiquetaDePedidoSiPermite(usuarioActual(), p.getId()) != null);
+        localizar.setEnabled(
+                envioDemoService.tieneSeguimientoSiPermite(
+                        usuarioActual(),
+                        p.getId()
+                )
+        );
         localizar.addClickListener(e -> UI.getCurrent().navigate("pedido/" + p.getId() + "/localizar"));
 
         fila.add(ver, envio,localizar);

@@ -23,7 +23,7 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.RolesAllowed;
 import org.springframework.security.core.context.SecurityContextHolder;
-
+import com.jose.tfg.model.Rol;
 @Route(value = "empleado/item/:id", layout = MainLayout.class)
 @PageTitle("Modelo (empleado)")
 @RolesAllowed({"EMPLEADO","ADMINISTRADOR"})
@@ -164,11 +164,55 @@ public class PedidoItemVisorEmpleadoView extends VerticalLayout implements Befor
 
         preview.setSrc("/files/preview/" + mid);
 
-        infoEstado.setText(
-                "Estado STL: " + (itemActual.getEstadoGeneracion() != null ? itemActual.getEstadoGeneracion().name() : "-")
-                        + " | Pedido: " + (itemActual.getPedido() != null && itemActual.getPedido().getEstado() != null ? itemActual.getPedido().getEstado().name() : "-")
-                        + " | Generado desde pedido: sí"
-        );
+        boolean puedeTrabajar =puedeTrabajarSobreItem();
+
+        String texto="Estado STL: "+ (itemActual.getEstadoGeneracion() != null
+                                ? itemActual.getEstadoGeneracion().name() : "-")
+                        + " | Pedido: " + (itemActual.getPedido() != null && itemActual
+                                .getPedido().getEstado() != null ? itemActual
+                                .getPedido().getEstado().name() : "-")
+                        + " | Generado desde pedido: sí";
+
+        if (!puedeTrabajar) {
+            texto += " | Solo lectura hasta que te asignes el pedido";
+        }
+
+        infoEstado.setText(texto);
+
+        btnMarcarGenerado.setVisible(puedeTrabajar);
+
+        btnMarcarError.setVisible(puedeTrabajar);
+    }
+
+
+    private boolean puedeTrabajarSobreItem() {
+
+        if (itemActual == null
+                || itemActual.getPedido() == null) {
+
+            return false;
+        }
+
+        Usuario yo=usuarioActual();
+
+        if (yo.getRol() == Rol.ADMINISTRADOR) {
+            return true;
+        }
+
+
+        if (yo.getRol() != Rol.EMPLEADO) {
+            return false;
+        }
+
+        if (itemActual.getPedido().getEmpleadoAsignado() == null) {
+            return false;
+        }
+
+        return itemActual
+                .getPedido()
+                .getEmpleadoAsignado()
+                .getId()
+                .equals(yo.getId());
     }
 
     private void toggle3d() {

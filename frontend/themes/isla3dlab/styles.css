@@ -3736,3 +3736,34 @@ body {
         width: calc(100% - 32px);
     }
 }
+
+
+
+
+
+
+
+.checkout-direccion-nota {
+    display: block;
+    color: #6b7280;
+    font-size: 14px;
+    line-height: 1.45;
+    margin-bottom: 14px;
+}
+
+.checkout-direccion-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
+}
+
+.checkout-direccion-grid vaadin-text-field {
+    width: 100%;
+}
+
+@media (max-width: 700px) {
+    .checkout-direccion-grid {
+        grid-template-columns: 1fr;
+    }
+}

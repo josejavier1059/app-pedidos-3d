@@ -58,6 +58,43 @@ public class PedidoService {
         return lista;
     }
 
+    @Transactional(readOnly =true)
+    public List<Pedido> listarSinAsignarPagados() {
+
+
+        List<Pedido> lista=pedidoRepo.findByEmpleadoAsignadoIsNullOrderByFechaCreacionAsc();
+
+        lista.removeIf(
+                pedido -> pedido.getEstado() != PedidoEstado.PENDIENTE || getEstadoPagoPedido(pedido.getId()) != PagoEstado.PAGADO
+        );
+
+
+        return lista;
+    }
+
+
+    @Transactional
+    public void marcarAvisoColaEnviado(List<Long> pedidoIds,LocalDateTime fechaAviso){
+
+        if (pedidoIds ==null || pedidoIds.isEmpty() || fechaAviso == null) {
+            return;
+        }
+
+
+        List<Pedido> pedidos=pedidoRepo.findAllById(pedidoIds);
+
+
+        for (Pedido pedido : pedidos) {
+            pedido.setFechaUltimoAvisoCola(fechaAviso);
+        }
+
+
+
+        pedidoRepo.saveAll(
+                pedidos
+        );
+    }
+
     @Transactional(readOnly = true)
     public List<Pedido> listarAsignadosA(Usuario empleado) {
         if (empleado == null) throw new RuntimeException("Falta empleado");
@@ -701,8 +738,28 @@ public class PedidoService {
 
 
         if (quien.getRol() == Rol.EMPLEADO) {
-            if (it.getPedido().getEmpleadoAsignado() == null) return null;
-            if (!it.getPedido().getEmpleadoAsignado().getId().equals(quien.getId())) return null;
+
+            Pedido pedido= it.getPedido();
+
+            if (pedido.getEmpleadoAsignado() == null) {
+
+                if (pedido.getEstado() != PedidoEstado.PENDIENTE){
+                    return null;
+
+                }
+
+                if (getEstadoPagoPedido(pedido.getId()) != PagoEstado.PAGADO) {
+                    return null;
+                }
+
+                return it;
+            }
+
+            if (!pedido.getEmpleadoAsignado().getId().equals(quien.getId())) {
+                return null;
+            }
+
+
             return it;
         }
 

@@ -9,7 +9,7 @@ import jakarta.annotation.security.RolesAllowed;
 import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.component.textfield.TextField;
 import com.jose.tfg.service.UsuarioService;
-import com.vaadin.flow.component.button.Button;
+import com.jose.tfg.service.DireccionService;
 import com.vaadin.flow.component.textfield.EmailField;
 import org.springframework.security.core.context.SecurityContextHolder;
 import com.jose.tfg.layout.MainLayout;
@@ -26,7 +26,7 @@ public class EditarPerfilView extends VerticalLayout {
 
 
 
-    public EditarPerfilView(VerificacionService verificacionService, UsuarioService usuarioService) {
+    public EditarPerfilView(VerificacionService verificacionService, UsuarioService usuarioService,DireccionService direccionService){
 
         addClassName("isla-pagina");
         setSpacing(false);
@@ -40,8 +40,14 @@ public class EditarPerfilView extends VerticalLayout {
         var usuario=detalles.getUsuario();
 
         var campoNombre=new TextField("Nombre");
+        var campoCalle=new TextField("Calle");
 
-        var campoDireccion= new TextField("Dirección");
+        var campoNumero=new TextField("Número");
+
+        var campoPiso=new TextField("Piso / puerta");
+
+        var campoCp=new TextField("Código postal");
+        var campoCiudad =new TextField("Ciudad");
 
 
         var campoEmail =new EmailField("Nuevo correo");
@@ -58,16 +64,33 @@ public class EditarPerfilView extends VerticalLayout {
 
         campoNombre.setValue(usuario.getNombre() != null ? usuario.getNombre() : "");
 
-        campoDireccion.setValue(usuario.getDireccion() != null ? usuario.getDireccion() : "");
+
+        DireccionService.DatosDireccion direccionActual =direccionService.separarDireccionPerfil(usuario.getDireccion());
+
+        campoCalle.setValue(direccionActual.getCalle());
+        campoNumero.setValue(direccionActual.getNumero());
+
+        campoPiso.setValue(direccionActual.getPiso());
+
+        campoCp.setValue(direccionActual.getCodigoPostal());
+        campoCiudad.setValue(direccionActual.getCiudad());
 
 
         campoEmail.setValue(usuario.getEmail());
 
         campoNombre.setMaxLength(80);
-        campoDireccion.setMaxLength(180);
+        campoCalle.setMaxLength(80);
+        campoNumero.setMaxLength(15);
+        campoPiso.setMaxLength(20);
+        campoCp.setMaxLength(5);
+        campoCiudad.setMaxLength(50);
 
         campoNombre.setWidthFull();
-        campoDireccion.setWidthFull();
+        campoCalle.setWidthFull();
+        campoNumero.setWidthFull();
+        campoPiso.setWidthFull();
+        campoCp.setWidthFull();
+        campoCiudad.setWidthFull();
         campoEmail.setWidthFull();
         campoClaveActual.setWidthFull();
         campoNuevaClave.setWidthFull();
@@ -90,7 +113,12 @@ public class EditarPerfilView extends VerticalLayout {
         var botonDireccion = BloquesVista.botonPrincipal("Guardar dirección");
         botonDireccion.addClickListener(e -> {
             try {
-                usuarioService.actualizarDireccion(usuario, campoDireccion.getValue());
+                String direccionFinal=direccionService.construirDireccionPerfil(
+                                campoCalle.getValue(),campoNumero.getValue(),campoPiso.getValue(),campoCp.getValue(),
+                                campoCiudad.getValue());
+
+
+                usuarioService.actualizarDireccion(usuario,direccionFinal);
                 Notification.show("Dirección actualizada", 2500, Notification.Position.MIDDLE);
                 getUI().ifPresent(ui -> ui.navigate("perfil"));
             } catch (IllegalArgumentException ex) {
@@ -169,7 +197,22 @@ public class EditarPerfilView extends VerticalLayout {
         layout.addClassName("editar-perfil-layout");
 
         Div datosBasicos =crearPanel("Datos personales", "Estos cambios se guardan directamente en tu perfil.");
-        datosBasicos.add(campoNombre,botonNombre,campoDireccion,botonDireccion);
+        datosBasicos.add(campoNombre,botonNombre);
+
+
+        Div camposDireccion= new Div();
+
+        camposDireccion.addClassName("auth-form-grid");
+
+
+
+        camposDireccion.add(
+                campoCalle,campoNumero,
+                campoPiso,campoCp,campoCiudad);
+
+
+        datosBasicos.add(camposDireccion,botonDireccion);
+
 
         Div seguridad =crearPanel("Seguridad y acceso", "Para cambiar el correo o la contraseña se enviará un código de verificación.");
         seguridad.add(campoEmail,botonCorreo,campoClaveActual,campoNuevaClave,campoRepetirClave,botonClave);
@@ -182,7 +225,7 @@ public class EditarPerfilView extends VerticalLayout {
         tituloAyuda.setText("Consejos");
 
         ayuda.add(tituloAyuda);
-        ayuda.add(consejo("Usa una dirección completa para que el envío pueda generarse sin errores."));
+        
         ayuda.add(consejo("Si cambias el correo, el código se enviará al correo nuevo."));
         ayuda.add(consejo("La contraseña nueva debe tener al menos 6 caracteres."));
         ayuda.add(botonCancelar);

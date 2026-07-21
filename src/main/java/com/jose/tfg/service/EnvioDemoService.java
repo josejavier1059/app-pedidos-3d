@@ -23,15 +23,16 @@ public class EnvioDemoService {
     private final PedidoService pedidoService;
     private final ShippoService shippoService;
     private final GeocodingService geocodingService;
-
+    private final DireccionService direccionService;
     public EnvioDemoService(EtiquetaEnvioRepository etiquetaRepo,
                             TrackingCheckpointRepository checkpointRepo,PedidoService pedidoService,
-                            ShippoService shippoService,GeocodingService geocodingService) {
+                            ShippoService shippoService,GeocodingService geocodingService,DireccionService direccionService) {
         this.etiquetaRepo = etiquetaRepo;
         this.checkpointRepo =checkpointRepo;
         this.pedidoService = pedidoService;
         this.shippoService= shippoService;
         this.geocodingService= geocodingService;
+        this.direccionService =direccionService;
     }
 
 
@@ -53,26 +54,129 @@ public class EnvioDemoService {
         return etiquetaRepo.findByPedido_Id(pedidoId).orElse(null);
     }
 
+    @Transactional(readOnly =true)
+    public boolean tieneSeguimientoSiPermite(Usuario yo, Long pedidoId) {
+        EtiquetaEnvio etiqueta= etiquetaDePedidoSiPermite(yo,pedidoId);
+        if (etiqueta == null) {
+            return false;
+        }
+
+        boolean tieneTracking=etiqueta.getCodigoSeguimiento() != null
+                        && !etiqueta.getCodigoSeguimiento().isBlank();
+
+        boolean tienePdf=etiqueta.getUrlPdf() != null&& !etiqueta
+                        .getUrlPdf().isBlank();
+
+
+
+        return tieneTracking || tienePdf;
+    }
+
+
+
+    @Transactional(readOnly =true)
+    public boolean etiquetaGeneradaSiPermite(Usuario yo, Long pedidoId){
+        EtiquetaEnvio etiqueta=etiquetaDePedidoSiPermite(yo,pedidoId);
+        return etiquetaYaGenerada(etiqueta);
+    }
+
+
+
+    @Transactional(readOnly =true)
+    public EtiquetaEnvio datosInicialesDePedidoSiPermite(Usuario yo,
+            Long pedidoId){
+        Pedido pedido=pedidoService.verPedidoSiPermite(yo,pedidoId);
+        if (pedido ==null) {
+            return null;
+
+        }
+
+
+        if (yo.getRol()== Rol.EMPLEADO) {
+
+            if (pedido.getEmpleadoAsignado()== null) {
+                return null;
+
+            }
+            if (!pedido.getEmpleadoAsignado().getId().equals(yo.getId())) {
+                return null;}
+
+
+        }
+
+        EtiquetaEnvio existente= etiquetaRepo.findByPedido_Id(pedidoId).orElse(null);
+
+
+
+        if (existente !=null) {return existente;}
+
+
+
+        EtiquetaEnvio datos = new EtiquetaEnvio();
+
+
+        datos.setPedido(pedido);
+
+
+        if (pedido.getCliente()== null) {return datos;}
+
+        datos.setNombreDestinatario(
+                pedido.getCliente().getNombre());
+
+
+        DireccionService.DatosDireccion direccion=direccionService.separarDireccionPerfil(pedido.getCliente().getDireccion());
+
+        datos.setDireccionEntrega(
+                direccionService.construirLineaEntrega(direccion.getCalle(),
+                        direccion.getNumero(),direccion.getPiso())
+        );
+
+        datos.setCodigoPostal(direccion.getCodigoPostal());
+
+
+
+        datos.setCiudad(direccion.getCiudad());
+
+        return datos;
+    }
+
+
     @Transactional
     public EtiquetaEnvio guardarBorradorEtiqueta(Usuario yo, Long pedidoId,EtiquetaEnvio datos) {
 
         Pedido p =pedidoService.verPedidoSiPermite(yo, pedidoId);
         if (p == null) throw new RuntimeException("No tienes permiso");
 
-        exigirEmpleadoAsignadoOAdmin(yo, p);
+        exigirEmpleadoAsignadoOAdmin(
+                yo,
+                p
+        );
+
+        validarDatosEnvio(datos);
+
+        EtiquetaEnvio etiqueta=etiquetaRepo.findByPedido_Id(pedidoId).orElse(null);
 
 
-        EtiquetaEnvio e= etiquetaRepo.findByPedido_Id(pedidoId).orElse(null);
-        if (e == null) {
-            e= new EtiquetaEnvio();
-            e.setPedido(p);
+        if (etiqueta ==null) {
+
+            etiqueta=new EtiquetaEnvio();
+
+
+            etiqueta.setPedido(p);
+            etiqueta.setModoTest(true);
+
+
+            etiqueta.setCreadoEn(LocalDateTime.now());
+
+        } else if (etiquetaYaGenerada(etiqueta)) {
+
+            throw new RuntimeException("La etiqueta ya está generada y sus datos de envío no pueden modificarse");
         }
 
+        copiarDatosBasicos(etiqueta,datos);
 
-        copiarDatosBasicos(e,datos);
+        return etiquetaRepo.save(etiqueta);
 
-
-        return etiquetaRepo.save(e);
     }
 
 
@@ -84,9 +188,19 @@ public class EnvioDemoService {
         if (p == null) throw new RuntimeException("No tienes permiso");
 
 
-        exigirEmpleadoAsignadoOAdmin(yo, p);
+        exigirEmpleadoAsignadoOAdmin(yo,p);
+        validarDatosEnvio(datos);
 
-        return shippoService.buscarTarifasDesde(datos);
+        EtiquetaEnvio existente =etiquetaRepo.findByPedido_Id(pedidoId).orElse(null);
+
+        if (etiquetaYaGenerada(existente)) {
+            throw new RuntimeException(
+                    "La etiqueta ya está generada y no se pueden consultar nuevas tarifas");
+        }
+
+        return shippoService.buscarTarifasDesde(
+                datos
+        );
     }
 
 
@@ -98,16 +212,32 @@ public class EnvioDemoService {
         Pedido p= pedidoService.verPedidoSiPermite(yo, pedidoId);
         if (p == null) throw new RuntimeException("No tienes permiso");
 
-        exigirEmpleadoAsignadoOAdmin(yo, p);
+        exigirEmpleadoAsignadoOAdmin(yo,p);
 
-        EtiquetaEnvio e= etiquetaRepo.findByPedido_Id(pedidoId).orElse(null);
+        validarDatosEnvio(datos);
+
+        if (rateId == null|| rateId.isBlank()) {
+            throw new RuntimeException("Falta la tarifa seleccionada");
+        }
+
+
+        EtiquetaEnvio e =etiquetaRepo.findByPedido_Id(pedidoId).orElse(null);
 
         if (e == null) {
-            e =new EtiquetaEnvio();
+
+            e=new EtiquetaEnvio();
             e.setPedido(p);
+            e.setModoTest(true);
+            e.setCreadoEn(LocalDateTime.now());
+
+        } else if (etiquetaYaGenerada(e)) {
+
+            throw new RuntimeException("La etiqueta ya está generada y no puede generarse otra sobre la misma"
+            );
         }
 
         copiarDatosBasicos(e,datos);
+
 
         try {
             ShippoService.ResultadoEtiqueta r =shippoService.generarEtiquetaDesdeConRate(e, rateId);
@@ -293,7 +423,77 @@ public class EnvioDemoService {
         checkpointRepo.save(c);
     }
 
+    private boolean etiquetaYaGenerada(EtiquetaEnvio etiqueta){
+        if (etiqueta == null){return false;}
+        return tieneTexto(etiqueta.getCodigoSeguimiento())
+                || tieneTexto(etiqueta.getUrlPdf())|| tieneTexto(etiqueta.getShippoShipmentId())
+                || tieneTexto(etiqueta.getShippoTransactionId());
+    }
 
+
+
+    private void validarDatosEnvio(EtiquetaEnvio datos){
+        if (datos== null){
+            throw new RuntimeException("Faltan los datos del envío");
+        }
+
+        String nombre=limpiar(datos.getNombreDestinatario());
+
+        String direccion= limpiar(datos.getDireccionEntrega());
+        String codigoPostal=limpiar(datos.getCodigoPostal());
+
+        String ciudad= limpiar(datos.getCiudad());
+        String provincia=limpiar(datos.getProvincia());
+
+
+        if (nombre.isBlank()|| nombre.length()> 100){
+            throw new RuntimeException("El nombre del destinatario no es válido");
+        }
+
+        if (direccion.isBlank()|| direccion.length() > 500) {
+            throw new RuntimeException(
+                    "La dirección de entrega no es válida"
+            );
+        }
+
+
+        if (!codigoPostal.matches("\\d{5}")){
+            throw new RuntimeException("El código postal debe tener 5 números");
+        }
+
+        if (ciudad.isBlank() ||ciudad.length()> 50) {
+
+            throw new RuntimeException(
+                    "La ciudad no es válida"
+            );
+        }
+
+
+        if (provincia.isBlank()|| provincia.length() > 80) {
+
+            throw new RuntimeException(
+                    "La provincia no es válida"
+            );
+        }
+
+        datos.setNombreDestinatario(nombre);
+        datos.setDireccionEntrega(direccion);
+        datos.setCodigoPostal(codigoPostal);
+        datos.setCiudad(ciudad);
+        datos.setProvincia(provincia);
+
+    }
+
+    private boolean tieneTexto(String texto){
+        return texto !=null && !texto.isBlank();
+    }
+
+    private String limpiar(String texto){
+        if (texto ==null) {
+            return "";
+        }
+        return texto.trim().replaceAll("\\s+"," ");       
+    }
 
     private void copiarDatosBasicos(EtiquetaEnvio destino,EtiquetaEnvio origen) {
         destino.setNombreDestinatario(origen.getNombreDestinatario());

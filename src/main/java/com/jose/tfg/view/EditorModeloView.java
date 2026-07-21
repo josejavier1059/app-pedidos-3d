@@ -11,7 +11,7 @@ import com.jose.tfg.repository.Modelo3dRepository;
 import com.jose.tfg.security.SecurityUserDetails;
 import com.jose.tfg.service.BorradorService;
 import com.vaadin.flow.component.AttachEvent;
-import com.vaadin.flow.component.DetachEvent;
+
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.dependency.JsModule;
@@ -38,9 +38,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.Locale;
-import java.util.Timer;
-import java.util.TimerTask;
-import java.util.concurrent.atomic.AtomicReference;
 
 
 
@@ -78,19 +75,19 @@ public class EditorModeloView extends VerticalLayout implements BeforeEnterObser
 
     private String lastSaved;
 
-    private transient Timer autosaveTimer;
-
-    private transient TimerTask autosaveTask;
 
 
-    private final AtomicReference<String> pendingAutosave;
+
+
+
+
 
     public EditorModeloView(Modelo3dRepository repo, BorradorService borradorService) {
         this.repo=repo;
 
         this.borradorService= borradorService;
 
-        this.pendingAutosave =new AtomicReference<String>("");
+
         this.titulo=new H2("Editor 3D");
 
         this.visor3d= new Div();
@@ -235,10 +232,7 @@ public class EditorModeloView extends VerticalLayout implements BeforeEnterObser
             return;
         }
 
-        if (autosaveTimer == null) {
 
-            autosaveTimer =new Timer(true);
-        }
 
         String stlUrl= "/files/modelo/" + modeloCargado.getId();
 
@@ -258,22 +252,7 @@ public class EditorModeloView extends VerticalLayout implements BeforeEnterObser
 
 
 
-    @Override
-    protected void onDetach(DetachEvent detachEvent) {
 
-        super.onDetach(detachEvent);
-
-        try { if (autosaveTask != null) autosaveTask.cancel(); }
-        catch (Exception ignored) { }
-
-
-        try { if (autosaveTimer != null) autosaveTimer.cancel(); }
-        catch (Exception ignored) { }
-
-        autosaveTask =null;
-
-        autosaveTimer=null;
-    }
 
     // acciones de la ui
 
@@ -289,30 +268,11 @@ public class EditorModeloView extends VerticalLayout implements BeforeEnterObser
     private class VolverClick implements com.vaadin.flow.component.ComponentEventListener<com.vaadin.flow.component.ClickEvent<Button>> {
         @Override
         public void onComponentEvent(com.vaadin.flow.component.ClickEvent<Button> event) {
-            guardarEstadoYVolver();
-        }
-    }
-
-    private void guardarEstadoYVolver() {
-
-        if (!getUI().isPresent()) {
             volver();
-            return;
         }
-
-        getUI().get().getPage().executeJs("return window.tfgEditor3d.getState($0)", visor3d).then(String.class, new SerializableConsumer<String>() {
-            @Override
-            public void accept(String st) {
-
-                if (st != null && !st.trim().isEmpty()) {
-                    estadoActual = st;
-                    guardarNow(st, false, "volver");
-                }
-
-                volver();
-            }
-        });
     }
+
+
 
 
 
@@ -335,13 +295,13 @@ public class EditorModeloView extends VerticalLayout implements BeforeEnterObser
         public void handleEvent(com.vaadin.flow.dom.DomEvent domEvent) {
             String st =domEvent.getEventData().getString("event.detail.state");
 
-            String reason=domEvent.getEventData().getString("event.detail.reason");
+
 
             if (st == null || st.trim().isEmpty()) return;
 
             estadoActual=st;
 
-            scheduleAutosave(st,reason);
+
         }
     }
 
@@ -417,51 +377,7 @@ public class EditorModeloView extends VerticalLayout implements BeforeEnterObser
 
     // el autoguardado
 
-    private void scheduleAutosave(String state, String reason) {
-        if (modeloCargado == null || usuarioEditor == null) return;
 
-        if (autosaveTimer == null) return;
-        if (state == null || state.trim().isEmpty()) return;
-
-        if (state.equals(lastSaved)) return;
-
-        pendingAutosave.set(state);
-
-
-
-        //el guardado inmediato solo para acciones cerradas como soltar drag, undo/redo o  cortes
-        // para cambios continuos lo suyo es esperar para no saturar BBDD
-
-
-        boolean immediate =false;
-        if (reason != null) {
-            String r =reason.trim().toLowerCase(Locale.ROOT);
-            if ("drag_end".equals(r) || "undo".equals(r) || "redo".equals(r)
-                    || r.startsWith("cut_")) {
-                immediate =true;
-            }
-        }
-
-        try { if (autosaveTask != null) autosaveTask.cancel();
-        } catch (Exception ignored) { }
-
-        if (immediate) {
-            guardarNow(state,false, reason != null ? reason : "autosave_inmediato");
-            return;
-        }
-
-        autosaveTask =new TimerTask() {
-            @Override
-            public void run() {
-
-                String st= pendingAutosave.get();
-                guardarNow(st,false, "autosave");
-
-            }
-        };
-
-        autosaveTimer.schedule(autosaveTask,1200L);
-    }
 
     private void guardarNow(String state, boolean notificar,String origen) {
         if (modeloCargado == null || usuarioEditor == null) return;

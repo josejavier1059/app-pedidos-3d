@@ -177,7 +177,12 @@ public class MisPedidosView extends VerticalLayout implements AfterNavigationObs
 
         Button localizar =BloquesVista.botonSecundario("Localizar");
 
-        localizar.setEnabled(envioDemoService.etiquetaDePedidoSiPermite(usuarioActual(), p.getId()) != null);
+        localizar.setEnabled(
+                envioDemoService.tieneSeguimientoSiPermite(
+                        usuarioActual(),
+                        p.getId()
+                )
+        );
         localizar.addClickListener(e -> UI.getCurrent().navigate("pedido/" + p.getId() + "/localizar"));
 
         fila.add(localizar);
@@ -306,7 +311,10 @@ public class MisPedidosView extends VerticalLayout implements AfterNavigationObs
 
     private String textoSeguimiento(Pedido p) {
 
-        if (envioDemoService.etiquetaDePedidoSiPermite(usuarioActual(), p.getId()) != null) {
+        if (envioDemoService.tieneSeguimientoSiPermite(
+                usuarioActual(),
+                p.getId()
+        )) {
             return "Disponible";
         }
 

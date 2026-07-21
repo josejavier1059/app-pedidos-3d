@@ -100,11 +100,12 @@ public class EmpleadoEnvioView extends VerticalLayout implements BeforeEnterObse
         );
 
 
-        EtiquetaEnvio actual =envioDemoService.etiquetaDePedidoSiPermite(yo, p.getId());
+        EtiquetaEnvio actual= envioDemoService.datosInicialesDePedidoSiPermite(yo, p.getId());
         if (actual == null) actual = new EtiquetaEnvio();
 
         TextField nombre = new TextField("Nombre destinatario");
         nombre.setWidthFull();
+        nombre.setMaxLength(100);
         nombre.setValue(v(actual.getNombreDestinatario()));
 
 
@@ -112,20 +113,25 @@ public class EmpleadoEnvioView extends VerticalLayout implements BeforeEnterObse
 
         TextArea direccion = new TextArea("Dirección entrega");
         direccion.setWidthFull();
+        direccion.setMaxLength(500);
         direccion.setValue(v(actual.getDireccionEntrega()));
         direccion.setMinHeight("120px");
 
         TextField cp = new TextField("Código postal");
+        cp.setMaxLength(5);
         cp.setWidth("220px");
         cp.setValue(v(actual.getCodigoPostal()));
 
 
 
+
         TextField ciudad = new TextField("Ciudad");
+        ciudad.setMaxLength(50);
         ciudad.setWidth("260px");
         ciudad.setValue(v(actual.getCiudad()));
 
         TextField provincia = new TextField("Provincia");
+        provincia.setMaxLength(80);
         provincia.setWidth("260px");
         provincia.setValue(v(actual.getProvincia()));
 
@@ -164,7 +170,10 @@ public class EmpleadoEnvioView extends VerticalLayout implements BeforeEnterObse
 
 
         Span estado = estadoEtiqueta(actual);
+        boolean etiquetaGenerada=envioDemoService.etiquetaGeneradaSiPermite(
+                        yo,p.getId());
 
+        boolean seguimientoDisponible=envioDemoService.tieneSeguimientoSiPermite(yo,p.getId());
 
 
 
@@ -239,6 +248,28 @@ public class EmpleadoEnvioView extends VerticalLayout implements BeforeEnterObse
         });
 
 
+        if (etiquetaGenerada) {
+
+            nombre.setReadOnly(true);
+            direccion.setReadOnly(true);
+            cp.setReadOnly(true);
+
+            ciudad.setReadOnly(true);
+            provincia.setReadOnly(true);
+            peso.setReadOnly(true);
+            largo.setReadOnly(true);
+            ancho.setReadOnly(true);
+            alto.setReadOnly(true);
+            guardar.setEnabled(false);
+            buscarTarifas.setEnabled(false);
+            generar.setEnabled(false);
+            tarifas.setEnabled(false);
+
+
+            infoTarifas.setText(
+                    "La etiqueta ya está generada. " + "Sus datos quedan bloqueados"
+            );
+        }
 
         HorizontalLayout acciones =new HorizontalLayout(guardar, buscarTarifas, generar);
         acciones.setSpacing(true);
@@ -257,6 +288,7 @@ public class EmpleadoEnvioView extends VerticalLayout implements BeforeEnterObse
         }
 
         Button verSeguimiento = BloquesVista.botonSecundario("Ver seguimiento");
+        verSeguimiento.setEnabled(seguimientoDisponible);
         verSeguimiento.addClickListener(e -> UI.getCurrent().navigate("pedido/" + p.getId() + "/localizar"));
 
         Button volver = volverPedido(p);
@@ -292,13 +324,43 @@ public class EmpleadoEnvioView extends VerticalLayout implements BeforeEnterObse
     }
 
 
-    private Span estadoEtiqueta(EtiquetaEnvio actual) {
-        if (actual.getUrlPdf() == null || actual.getUrlPdf().isBlank()) {
-            return BloquesVista.estado("Aún no hay etiqueta generada", "aviso");
+    private Span estadoEtiqueta(EtiquetaEnvio actual){
+        if (actual== null) {
+            return BloquesVista.estado(
+                    "Aún no hay etiqueta generada",
+                    "aviso");
+        }
+
+        boolean tienePdf=actual.getUrlPdf() != null && !actual.getUrlPdf().isBlank();
+
+        boolean tieneTracking=actual.getCodigoSeguimiento() != null && !actual
+                        .getCodigoSeguimiento().isBlank();
+
+        boolean tieneIdentificadorShippo =(
+                        actual.getShippoShipmentId() != null&& !actual
+                                .getShippoShipmentId().isBlank())
+                        || (actual.getShippoTransactionId() != null&& !actual
+                                .getShippoTransactionId().isBlank());
+
+        if (!tienePdf&& !tieneTracking && tieneIdentificadorShippo){
+            return BloquesVista.estado(
+                    "Etiqueta registrada en Shippo, pendiente de PDF o seguimiento",
+                    "aviso"
+            );
+        }
+
+        if (!tienePdf && !tieneTracking) {
+
+            return BloquesVista.estado(
+                    "Aún no hay etiqueta generada",
+                    "aviso"
+            );
         }
 
         String texto = "Etiqueta creada";
-        if (actual.getCodigoSeguimiento() != null && !actual.getCodigoSeguimiento().isBlank()) {
+
+
+        if (tieneTracking){
             texto += "  Tracking: " + actual.getCodigoSeguimiento();
         }
 

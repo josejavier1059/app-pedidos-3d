@@ -15,14 +15,14 @@ import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
-
+import com.jose.tfg.service.DireccionService;
 
 @Route("registro")
 @PageTitle("Registro")
 @AnonymousAllowed
 public class RegistroView extends VerticalLayout {
 
-    public RegistroView(UsuarioService usuarioService, VerificacionService verificacionService) {
+    public RegistroView(UsuarioService usuarioService, VerificacionService verificacionService,DireccionService direccionService){
 
 
         setSizeFull();
@@ -69,6 +69,13 @@ public class RegistroView extends VerticalLayout {
         cp.setWidthFull();
         ciudad.setWidthFull();
 
+
+        calle.setMaxLength(80);
+        numero.setMaxLength(15);
+        piso.setMaxLength(20);
+        cp.setMaxLength(5);
+        ciudad.setMaxLength(50);
+
         Div datosCuenta =new Div();
         datosCuenta.addClassName("auth-form-grid");
         datosCuenta.add(nombre,email,clave);
@@ -107,10 +114,20 @@ public class RegistroView extends VerticalLayout {
                 return;
             }
 
-            String pisoFinal=(piso.isEmpty()|| piso.getValue().trim().isBlank()) ? "-" : piso.getValue().trim();
 
-            String direccionFinal =calle.getValue().trim() + "/" + numero.getValue().trim() + "/"+ pisoFinal + "/" + cp.getValue().trim() + "/" + ciudad.getValue().trim();
+            String direccionFinal;
 
+            try {
+
+                direccionFinal=direccionService.construirDireccionPerfil(
+                                calle.getValue(),numero.getValue(),
+                                piso.getValue(),cp.getValue(),ciudad.getValue()
+                        );
+
+            } catch (IllegalArgumentException ex) {
+                Notification.show(ex.getMessage());
+                return;
+            }
 
             var sesion = VaadinSession.getCurrent();
             sesion.setAttribute("nombre", nombre.getValue().trim());

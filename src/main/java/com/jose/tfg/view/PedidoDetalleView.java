@@ -168,7 +168,12 @@ public class PedidoDetalleView extends VerticalLayout implements BeforeEnterObse
         }
 
         Button btnLocalizar = new Button("Localizar", e -> UI.getCurrent().navigate("pedido/" + pedido.getId() + "/localizar"));
-        btnLocalizar.setEnabled(envioDemoService.etiquetaDePedidoSiPermite(yo, pedido.getId()) != null);
+        btnLocalizar.setEnabled(
+                envioDemoService.tieneSeguimientoSiPermite(
+                        yo,
+                        pedido.getId()
+                )
+        );
 
         Button btnVerIncidencias = new Button("Ver incidencias", e ->
                 UI.getCurrent().navigate("incidencias?pedido=" + pedido.getId()));

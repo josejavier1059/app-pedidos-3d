@@ -10,11 +10,15 @@ import jakarta.annotation.security.PermitAll;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.router.PageTitle;
-
+import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.BeforeEnterObserver;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 @Route("login")
 @PageTitle("Acceso")
 @PermitAll
-public class LoginView extends VerticalLayout {
+public class LoginView extends VerticalLayout implements BeforeEnterObserver{
 
 
 
@@ -67,9 +71,41 @@ public class LoginView extends VerticalLayout {
         ayuda.setText("Isla3dLab · Plataforma de pedidos de impresión 3D");
 
         add(tarjeta,ayuda);
+
+        getElement().executeJs("""
+        window.addEventListener(
+            'pageshow',
+            function(event) {
+
+                if (event.persisted) {
+                    window.location.reload();
+                }
+            },
+            { once: true }
+        );
+        """);
+
     }
 
-    // crea traducciones del formulario
+
+
+
+    @Override
+    public void beforeEnter(
+            BeforeEnterEvent event
+    ) {
+
+        Authentication autenticacion=
+                SecurityContextHolder
+                        .getContext()
+                        .getAuthentication();
+
+        boolean yaAutenticado= autenticacion != null&& autenticacion.isAuthenticated()&& !(autenticacion instanceof AnonymousAuthenticationToken);
+
+        if (yaAutenticado) {
+            event.rerouteTo("inicio");
+        }
+    }
 
     private LoginI18n crearTextosLogin() {
         LoginI18n loginTraducido = LoginI18n.createDefault();

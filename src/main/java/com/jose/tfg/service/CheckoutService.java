@@ -13,7 +13,8 @@ import com.stripe.exception.StripeException;
 import com.stripe.model.checkout.Session;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import com.jose.tfg.model.EtiquetaEnvio;
+import com.jose.tfg.repository.EtiquetaEnvioRepository;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -26,24 +27,72 @@ public class CheckoutService {
     private final PagoRepository pagoRepo;
     private final StripeService stripeService;
     private final PedidoService pedidoService;
-
+    private final EtiquetaEnvioRepository etiquetaRepo;
     public CheckoutService(CarritoService carritoService, PedidoRepository pedidoRepo, PagoRepository pagoRepo,
-                           StripeService stripeService, PedidoService pedidoService) {
+            StripeService stripeService, PedidoService pedidoService,EtiquetaEnvioRepository etiquetaRepo
+    ) {
         this.carritoService= carritoService;
         this.pedidoRepo =pedidoRepo;
         this.pagoRepo=pagoRepo;
         this.stripeService= stripeService;
         this.pedidoService = pedidoService;
+        this.etiquetaRepo=etiquetaRepo;
     }
 
-    public String iniciarPagoStripe(Usuario u) throws StripeException {
+    @Transactional(rollbackFor =StripeException.class)
+    public String iniciarPagoStripe(Usuario u,
+            String nombreDestinatario,String direccionEntrega,
+            String codigoPostal,String ciudad,String provincia) throws StripeException {
 
         if (u == null) {
             throw new RuntimeException("Usuario no válido");
         }
 
-        if (u.getDireccion() == null || u.getDireccion().isBlank()) {
-            throw new RuntimeException("Debes tener una dirección guardada antes de pagar");
+        nombreDestinatario=limpiar(nombreDestinatario);
+        direccionEntrega=limpiar(direccionEntrega);
+
+        codigoPostal=limpiar(codigoPostal);
+        ciudad=limpiar(ciudad);
+        provincia=limpiar(provincia);
+
+        if (nombreDestinatario.length()> 100) {
+            throw new RuntimeException(
+                    "El nombre del destinatario es demasiado largo");
+        }
+
+        if (direccionEntrega.length() >500) {
+            throw new RuntimeException("La dirección de entrega es demasiado larga");
+        }
+
+
+        if (ciudad.length()> 50) {
+            throw new RuntimeException(
+                    "La ciudad no puede superar los 50 caracteres"
+            );
+        }
+
+        if (provincia.length()>80) {
+            throw new RuntimeException(
+                    "La provincia no puede superar los 80 caracteres");
+        }
+
+        if (nombreDestinatario.isBlank()) {
+
+            throw new RuntimeException("Falta el nombre del destinatario");}
+
+        if (direccionEntrega.isBlank()) {
+            throw new RuntimeException("Falta la dirección de entrega");
+        }
+
+        if (!codigoPostal.matches("\\d{5}")) {
+
+            throw new RuntimeException("El código postal debe tener 5 números"
+            );
+        }
+
+        if (ciudad.isBlank() || provincia.isBlank()) {
+            throw new RuntimeException(
+                    "Faltan la ciudad o la provincia");
         }
 
         List<CarritoItem> items =carritoService.recalcularItems(u);
@@ -100,6 +149,18 @@ public class CheckoutService {
 
         p.setPrecioTotal(total);
         p= pedidoRepo.save(p);
+
+        EtiquetaEnvio envio=new EtiquetaEnvio();
+
+        envio.setPedido(p);
+        envio.setNombreDestinatario(nombreDestinatario);
+        envio.setDireccionEntrega(direccionEntrega);
+        envio.setCodigoPostal(codigoPostal);
+        envio.setCiudad(ciudad);
+        envio.setProvincia(provincia);
+        envio.setModoTest(true);
+        envio.setCreadoEn(LocalDateTime.now());
+        etiquetaRepo.save(envio);
 
         Pago pago =new Pago();
         pago.setPedido(p);
@@ -277,5 +338,12 @@ public class CheckoutService {
                 u,
                 "Pago cancelado"
         );
+    }
+
+    private String limpiar(String texto){
+        if (texto == null) {
+            return "";
+        }
+        return texto.trim().replaceAll("\\s+"," ");
     }
 }

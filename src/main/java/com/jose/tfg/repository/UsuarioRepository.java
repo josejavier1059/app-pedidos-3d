@@ -4,7 +4,7 @@ import java.util.Optional;
 import com.jose.tfg.model.Usuario;
 import com.jose.tfg.model.Rol;
 import org.springframework.stereotype.Repository;
-
+import java.util.List;
 @Repository
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
@@ -14,4 +14,6 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
 
     Optional<Usuario> findFirstByRol(Rol rol);
+
+    List<Usuario> findByRolIn(List<Rol> roles);
 }

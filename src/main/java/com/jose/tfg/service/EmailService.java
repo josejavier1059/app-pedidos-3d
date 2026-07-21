@@ -5,7 +5,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
-
+import com.jose.tfg.model.Pedido;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
 
 
 
@@ -81,6 +83,93 @@ public class EmailService {
 
         sender.send(mensaje);
     }
+
+
+    public void enviarPedidosEnCola(String destino,List<Pedido> pedidos,boolean hayPedidosNuevos) {
+
+        if (pedidos ==null|| pedidos.isEmpty()) {
+
+
+            return;
+
+        }
+
+        DateTimeFormatter formato=DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+
+        StringBuilder texto=new StringBuilder();
+
+
+        texto.append("Hola,\n\n");
+
+
+        if (hayPedidosNuevos) {
+
+            texto.append(
+                    "Hay nuevos pedidos pagados sin asignar.\n\n"
+            );
+
+        } else {
+
+            texto.append("Este es el recordatorio diario de pedidos pagados sin asignar.\n\n");
+        }
+
+        texto.append(
+                "Actualmente hay "
+        );
+
+
+        texto.append(
+                pedidos.size()
+        );
+
+        texto.append(
+                " pedido(s) en la cola.\n\n"
+        );
+
+        for (Pedido pedido : pedidos) {
+
+            texto.append("- Pedido #");
+
+            texto.append(pedido.getId());
+            if (pedido.getFechaCreacion() != null) {
+                texto.append(" | ");
+                texto.append(pedido.getFechaCreacion().format(formato));
+            }
+
+            if (pedido.getCliente() != null
+                    && pedido.getCliente().getNombre() != null) {
+                texto.append(" | ");
+                texto.append(pedido.getCliente().getNombre());
+            }
+
+
+            texto.append("\n");
+        }
+
+        texto.append(
+                "\nEntra en Pedidos en cola para revisar los modelos " +
+                        "y asignarte un pedido.\n\n");
+
+        texto.append("Un saludo,\nEquipo de Isla3dLab");
+
+        SimpleMailMessage mensaje=new SimpleMailMessage();
+
+        mensaje.setFrom(
+                correoOrigen
+        );
+
+        mensaje.setTo(
+                destino
+        );
+
+        mensaje.setSubject(hayPedidosNuevos ? "Isla3dLab | Nuevos pedidos en cola" : "Isla3dLab | Recordatorio de pedidos en cola"
+        );
+
+        mensaje.setText(texto.toString());
+
+        sender.send(mensaje);
+    }
+
 
     private String nombreTipo(TipoVerificacion tipo) {
         if (tipo == null) {

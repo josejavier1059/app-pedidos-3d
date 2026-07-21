@@ -15,7 +15,8 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.RolesAllowed;
 import org.springframework.security.core.context.SecurityContextHolder;
-
+import com.jose.tfg.service.DireccionService;
+import com.vaadin.flow.component.textfield.TextField;
 import java.math.BigDecimal;
 import java.util.List;
 import com.jose.tfg.view.componentes.BloquesVista;
@@ -30,12 +31,23 @@ public class CheckoutView extends VerticalLayout {
 
     private final CarritoService carritoService;
     private final CheckoutService checkoutService;
+    private final DireccionService direccionService;
 
-    public CheckoutView(CarritoService carritoService,CheckoutService checkoutService) {
+    private final TextField nombreEnvio=new TextField("Nombre del destinatario");
 
+    private final TextField calleEnvio= new TextField("Calle");
+    private final TextField numeroEnvio= new TextField("Número");
+
+    private final TextField pisoEnvio=new TextField("Piso / puerta");
+
+    private final TextField cpEnvio=new TextField("Código postal");
+
+    private final TextField ciudadEnvio=new TextField("Ciudad");
+    private final TextField provinciaEnvio=new TextField("Provincia");
+    public CheckoutView(CarritoService carritoService,CheckoutService checkoutService,DireccionService direccionService){
         this.carritoService =carritoService;
         this.checkoutService=checkoutService;
-
+        this.direccionService=direccionService;
         addClassName("isla-pagina");
         setPadding(false);
 
@@ -49,7 +61,7 @@ public class CheckoutView extends VerticalLayout {
         );
 
         Usuario u = usuarioActual();
-
+        prepararCamposDireccion(u);
         List<CarritoItem> items =carritoService.recalcularItems(u);
 
         if (items ==null || items.isEmpty()) {
@@ -63,7 +75,7 @@ public class CheckoutView extends VerticalLayout {
         Div izquierda = new Div();
         izquierda.add(
                 crearPanelProductos(items),
-                crearPanelDireccion(u),
+                crearPanelDireccion(),
                 crearPanelPasos()
         );
 
@@ -138,47 +150,45 @@ public class CheckoutView extends VerticalLayout {
         return linea;
     }
 
-    private Div crearPanelDireccion(Usuario u) {
+    private Div crearPanelDireccion() {
 
+        Div panel=
+                new Div();
 
-        Div panel= new Div();
-
-        panel.addClassName("checkout-panel");
+        panel.addClassName(
+                "checkout-panel"
+        );
 
         Div titulo=new Div();
+
         titulo.setText("Dirección de envío");
+
+
         titulo.addClassName("checkout-panel-titulo");
 
-
-        panel.add(titulo);
-
-        boolean tieneDireccion= tieneDireccion(u);
-
-        if (tieneDireccion) {
-            Div direccion =new Div();
-            direccion.addClassName("checkout-direccion");
-            direccion.setText(u.getDireccion());
+        Span nota=new Span("Se ha rellenado con la dirección del perfil. " +
+                                "Puedes cambiarla para este pedido sin modificar tu perfil.");
 
 
-            Button cambiar = BloquesVista.botonSecundario("Cambiar dirección");
-            cambiar.addClickListener(e -> UI.getCurrent().navigate("editar-perfil"));
 
-            panel.add(direccion,cambiar);
+        nota.addClassName("checkout-direccion-nota");
 
-        } else {
+        Div campos=new Div();
 
-            Div aviso= new Div();
-            aviso.addClassName("checkout-error");
-            aviso.setText("No tienes dirección guardada. Necesitas añadir una antes de pagar.");
 
-            Button anadir = BloquesVista.botonPrincipal("Añadir dirección");
-            anadir.addClickListener(e -> UI.getCurrent().navigate("editar-perfil"));
+        campos.addClassName(
+                "checkout-direccion-grid"
+        );
 
-            panel.add(aviso, anadir);
-        }
+        campos.add(
+                nombreEnvio,calleEnvio,numeroEnvio,pisoEnvio,
+                cpEnvio,ciudadEnvio,provinciaEnvio
+        );
+
+        panel.add(
+                titulo,nota,campos);
 
         return panel;
-
     }
 
 
@@ -199,11 +209,11 @@ public class CheckoutView extends VerticalLayout {
 
         pasos.add(
                 crearPaso("1", "Se abrirá la pasarela segura de Stripe para realizar el pago."),
-                crearPaso("2", "Cuando el pago se confirme, se creará el pedido con el precio actualizado."),
+                crearPaso("2","El pedido quedará pendiente y se confirmará cuando Stripe valide el pago."),
                 crearPaso("3", "Después podrás seguir el estado del pedido desde Mis pedidos.")
         );
 
-        panel.add(titulo, pasos);
+        panel.add(titulo,pasos);
 
         return panel;
     }
@@ -259,17 +269,42 @@ public class CheckoutView extends VerticalLayout {
         pagar.setWidthFull();
 
         pagar.getStyle().set("margin-top", "18px");
-        pagar.setEnabled(tieneDireccion(u));
+        pagar.setEnabled(true);
 
         pagar.addClickListener(e -> {
             pagar.setEnabled(false);
 
-            try {
-                String urlStripe = checkoutService.iniciarPagoStripe(u);
+            try {direccionService.construirDireccionPerfil(
+                        calleEnvio.getValue(),numeroEnvio.getValue(),
+                        pisoEnvio.getValue(),cpEnvio.getValue(),ciudadEnvio.getValue()
+                );
+
+                String direccionEntrega=direccionService.construirLineaEntrega(calleEnvio.getValue(),
+                                numeroEnvio.getValue(),pisoEnvio.getValue()
+                        );
+
+
+                if (nombreEnvio.getValue() == null || nombreEnvio
+                        .getValue().trim().isBlank()) {
+                    throw new IllegalArgumentException("Introduce el nombre del destinatario");
+                }
+
+
+
+                if (provinciaEnvio.getValue()== null || provinciaEnvio.getValue()
+                        .trim().isBlank()) {
+                    throw new IllegalArgumentException("Introduce la provincia");
+                }
+
+                String urlStripe=checkoutService.iniciarPagoStripe(
+                                u,nombreEnvio.getValue(),
+                                direccionEntrega,cpEnvio.getValue(),
+                                ciudadEnvio.getValue(),provinciaEnvio.getValue()
+                        );
                 UI.getCurrent().getPage().setLocation(urlStripe);
 
             } catch (Exception ex) {
-                pagar.setEnabled(tieneDireccion(u));
+                pagar.setEnabled(true);
                 Notification.show("No se pudo iniciar el pago: " + ex.getMessage(), 4000, Notification.Position.MIDDLE);
             }
 
@@ -286,16 +321,6 @@ public class CheckoutView extends VerticalLayout {
         catalogo.getStyle().set("margin-top", "8px");
         catalogo.addClickListener(e -> UI.getCurrent().navigate("catalogo"));
 
-        if (!tieneDireccion(u)) {
-
-            Div bloqueo= new Div();
-            bloqueo.addClassName("checkout-aviso");
-            bloqueo.setText("El pago está bloqueado hasta que añadas una dirección.");
-            bloqueo.getStyle().set("margin-top", "14px");
-
-            panel.add(bloqueo);
-
-        }
 
         panel.add(pagar,volver, catalogo);
 
@@ -365,9 +390,45 @@ public class CheckoutView extends VerticalLayout {
         return unidades;
     }
 
-    private boolean tieneDireccion(Usuario u) {
+    private void prepararCamposDireccion(Usuario u){
 
-        return u.getDireccion() != null && !u.getDireccion().isBlank();
+
+        DireccionService.DatosDireccion datos=direccionService.separarDireccionPerfil(u.getDireccion());
+
+        nombreEnvio.setValue(u.getNombre() != null ? u.getNombre() : "");
+
+        calleEnvio.setValue(datos.getCalle());
+
+
+
+        numeroEnvio.setValue(datos.getNumero()
+        );
+
+
+
+        pisoEnvio.setValue(datos.getPiso());
+
+        cpEnvio.setValue(datos.getCodigoPostal());
+        ciudadEnvio.setValue(datos.getCiudad());
+
+
+        provinciaEnvio.setValue("");
+
+        nombreEnvio.setWidthFull();
+        calleEnvio.setWidthFull();
+        numeroEnvio.setWidthFull();
+        pisoEnvio.setWidthFull();
+        cpEnvio.setWidthFull();
+        ciudadEnvio.setWidthFull();
+        provinciaEnvio.setWidthFull();
+
+        nombreEnvio.setMaxLength(100);
+        calleEnvio.setMaxLength(80);
+        numeroEnvio.setMaxLength(15);
+        pisoEnvio.setMaxLength(20);
+        cpEnvio.setMaxLength(5);
+        ciudadEnvio.setMaxLength(50);
+        provinciaEnvio.setMaxLength(80);
     }
 
     private String nombreModelo(CarritoItem it) {

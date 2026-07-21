@@ -45,6 +45,8 @@ public class Pedido {
 
     @Column(name="fecha_ultimo_cambio_estado")
     private LocalDateTime fechaUltimoCambioEstado;
+    @Column(name="fecha_ultimo_aviso_cola")
+    private LocalDateTime fechaUltimoAvisoCola;
 
     @Column(name="motivo_estado", length = 500)
     private String motivoEstado;
@@ -85,6 +87,12 @@ public class Pedido {
 
     public LocalDateTime getFechaUltimoCambioEstado() { return fechaUltimoCambioEstado; }
     public void setFechaUltimoCambioEstado(LocalDateTime fechaUltimoCambioEstado) { this.fechaUltimoCambioEstado = fechaUltimoCambioEstado; }
+
+    public LocalDateTime getFechaUltimoAvisoCola() {return fechaUltimoAvisoCola;}
+
+    public void setFechaUltimoAvisoCola(LocalDateTime fechaUltimoAvisoCola) {
+        this.fechaUltimoAvisoCola=fechaUltimoAvisoCola;
+    }
 
     public String getMotivoEstado() { return motivoEstado; }
     public void setMotivoEstado(String motivoEstado) { this.motivoEstado = motivoEstado; }
